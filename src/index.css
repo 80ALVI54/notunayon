@@ -52,12 +52,6 @@
   --status-info: #596d91;
   --status-info-soft: #eef1f7;
 
-  --chat-bg: #ffffff;
-  --chat-bubble: #f1f5ef;
-  --chat-bubble-border: #e8eee5;
-  --chat-user-bg: #27563d;
-  --chat-user-text: #ffffff;
-  --chat-meta: #4a5d4c;
   --chat-msg-bubble: #edf2e9;
   --chat-msg-mine: #eaf1f3;
 
@@ -116,12 +110,6 @@ html.dark {
   --status-info: #c7d5ec;
   --status-info-soft: #222a38;
 
-  --chat-bg: #19251e;
-  --chat-bubble: #223128;
-  --chat-bubble-border: #3a4d40;
-  --chat-user-bg: #a8c5ad;
-  --chat-user-text: #102016;
-  --chat-meta: #c6d2c9;
   --chat-msg-bubble: #1a261f;
   --chat-msg-mine: #1a261f;
 
@@ -215,47 +203,14 @@ html.dark {
   --color-mission-muted: #c4d2c4;
   --color-mission-icon: #b4caa8;
 
-  --color-chat-bg: var(--chat-bg);
-  --color-chat-bubble: var(--chat-bubble);
-  --color-chat-bubble-border: var(--chat-bubble-border);
-  --color-chat-user-bg: var(--chat-user-bg);
-  --color-chat-user-text: var(--chat-user-text);
-  --color-chat-meta: var(--chat-meta);
   --color-chat-msg-bubble: var(--chat-msg-bubble);
   --color-chat-msg-mine: var(--chat-msg-mine);
-  --color-chat-logo-bg: #e0ead8;
-  --color-chat-logo-fg: #264b32;
-  --color-chat-online: #8eb889;
 
   --font-sans: "Inter", "Anek Bangla", sans-serif;
   --font-serif: Georgia, "Times New Roman", "Anek Bangla", serif;
 }
 
-@keyframes tonu-message-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes tonu-typing {
-  0%,
-  60%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
-
-@keyframes tonu-shimmer {
+@keyframes notu-shimmer {
   0% {
     background-position: 200% 0;
   }
@@ -264,7 +219,7 @@ html.dark {
   }
 }
 
-.tonu-shimmer {
+.notu-shimmer {
   background-color: var(--skeleton-base);
   background-image: linear-gradient(
     90deg,
@@ -273,11 +228,11 @@ html.dark {
     var(--skeleton-base) 90%
   );
   background-size: 200% 100%;
-  animation: tonu-shimmer 1.4s ease-in-out infinite;
+  animation: notu-shimmer 1.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tonu-shimmer {
+  .notu-shimmer {
     animation: none;
   }
 }

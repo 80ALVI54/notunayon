@@ -1,5 +1,4 @@
 export type Language = 'en' | 'bn'
-export type ChatLanguage = Language | 'bn-en'
 export type Theme = 'light' | 'dark'
 export type UserRole = 'buyer' | 'seller'
 export type DashboardRole = UserRole | 'admin'
@@ -80,32 +79,4 @@ export interface MatchResult {
   distance: string
   score: number
   reasons: string[]
-}
-
-export interface ChatLink {
-  label: string
-  href: string
-}
-
-export interface ChatMessageItem {
-  id: string
-  role: 'user' | 'assistant'
-  text: string
-  links?: ChatLink[]
-  timestamp: string
-}
-
-export interface ConversationContext {
-  material: string | null
-  quantity: string | null
-  location: string | null
-  priceLimit: number | null
-  application: string | null
-  language: ChatLanguage
-}
-
-export interface ChatbotReply {
-  text: string
-  links?: ChatLink[]
-  context: ConversationContext
 }

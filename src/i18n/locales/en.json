@@ -152,19 +152,6 @@
     "saveChanges": "Save changes", "clearListing": "Make a clear listing",
     "noOffers": "No offers yet", "noRequests": "No requests found", "noReports": "No open reports"
   },
-  "chatbot": {
-    "name": "Tonu AI", "subtitle": "Your Notunayon Marketplace Assistant",
-    "online": "Online · Marketplace assistant", "open": "Open Tonu AI chat", "close": "Close Tonu AI chat",
-    "demoNote": "Ask about materials, availability, pricing, or how Notunayon works.",
-    "clear": "Clear conversation", "typing": "Tonu AI is typing",
-    "placeholder": "Ask about materials or suppliers…", "send": "Send message",
-    "enterHint": "Enter to send · Shift + Enter for a new line",
-    "suggested": "Suggested questions",
-    "welcome": "Hello! I'm Tonu AI, your Notunayon assistant. I can help you discover agricultural materials, find suppliers, understand by-products, and navigate our marketplace. How can I help you today?",
-    "welcomeBn": "হ্যালো! আমি তনু AI, আপনার Notunayon সহকারী। কৃষিজ উপকরণ খুঁজে পাওয়া, বিক্রেতা খোঁজা, উপ-বর্জ্য সম্পর্কে জানা এবং মার্কেটপ্লেসে নেভিগেট করতে আমি আপনাকে সাহায্য করতে পারি। আজ কীভাবে সাহায্য করতে পারি?",
-    "s1": "Find rice husk near Rajshahi", "s2": "How can I sell cattle manure?",
-    "s3": "What is poultry litter used for?", "s4": "How does Notunayon work?"
-  },
   "notFound": {
     "eyebrow": "404 · Page not found", "title": "That page isn’t here.",
     "text": "Try returning to the homepage or browsing available materials.",

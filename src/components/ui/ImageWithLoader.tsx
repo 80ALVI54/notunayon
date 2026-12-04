@@ -30,7 +30,7 @@ function ImageLoaderInner({
       {status === 'loading' && (
         <span
           aria-hidden="true"
-          className="tonu-shimmer pointer-events-none absolute inset-0"
+          className="notu-shimmer pointer-events-none absolute inset-0"
         />
       )}
       {status !== 'error' && src && (
