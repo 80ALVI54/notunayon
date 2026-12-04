@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { photo } from '../../utils/marketplace.ts'
+import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 
 interface StaticPageProps {
   eyebrow: string
@@ -23,13 +24,10 @@ export default function StaticPage({ eyebrow, title, intro, image, children }: S
           <p className="mt-3 mb-0 max-w-[580px] text-[13px] leading-[1.7] text-muted">{intro}</p>
         </div>
         <div className="relative h-[295px] overflow-hidden rounded-[4px] bg-static-fallback max-md:h-[220px]">
-          <img
+          <ImageWithLoader
             src={photo(image, 1200)}
             alt="Bangladesh agriculture and natural resources"
-            className="block h-full w-full object-cover"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
+            className="h-full w-full object-cover"
           />
           <span className="absolute right-2.5 bottom-2.5 bg-white/[0.88] px-2 py-1.5 text-[9px] text-forest-dark">
             Notunayon · Bangladesh

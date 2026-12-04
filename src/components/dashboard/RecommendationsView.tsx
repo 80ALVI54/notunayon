@@ -5,6 +5,7 @@ import { useApp } from '../../context/useApp.ts'
 import type { Listing, MatchResult } from '../../types/index.ts'
 import { marketplaceLabel, photo } from '../../utils/marketplace.ts'
 import { calculateDemoMatches } from '../../utils/matching.ts'
+import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 import DashPageHeader from './DashPageHeader.tsx'
 
 interface RecommendationCardProps {
@@ -21,13 +22,11 @@ function RecommendationCard({ listing, match }: RecommendationCardProps) {
         className="h-[93px] overflow-hidden bg-media-fallback max-md:h-[75px] max-[420px]:h-[62px]"
         style={{ backgroundColor: listing.color }}
       >
-        <img
+        <ImageWithLoader
           src={photo(listing.image, 380)}
           alt=""
-          className="block h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none'
-          }}
+          loading="lazy"
+          className="h-full w-full object-cover"
         />
       </div>
       <div>

@@ -60,6 +60,9 @@
   --chat-meta: #4a5d4c;
   --chat-msg-bubble: #edf2e9;
   --chat-msg-mine: #eaf1f3;
+
+  --skeleton-base: #e4e8e3;
+  --skeleton-highlight: #f4f6f3;
 }
 
 html.dark {
@@ -121,6 +124,9 @@ html.dark {
   --chat-meta: #c6d2c9;
   --chat-msg-bubble: #1a261f;
   --chat-msg-mine: #1a261f;
+
+  --skeleton-base: #1f2d25;
+  --skeleton-highlight: #2c3f34;
 }
 
 @theme inline {
@@ -246,6 +252,33 @@ html.dark {
   30% {
     opacity: 1;
     transform: translateY(-3px);
+  }
+}
+
+@keyframes notu-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.notu-shimmer {
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--skeleton-base) 0%,
+    var(--skeleton-highlight) 45%,
+    var(--skeleton-base) 90%
+  );
+  background-size: 200% 100%;
+  animation: notu-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notu-shimmer {
+    animation: none;
   }
 }
 

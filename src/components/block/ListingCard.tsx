@@ -5,6 +5,7 @@ import { useApp } from '../../context/useApp.ts'
 import type { Listing } from '../../types/index.ts'
 import { formatPrice } from '../../utils.ts'
 import { marketplaceLabel, photo } from '../../utils/marketplace.ts'
+import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 
 interface ListingCardProps {
   listing: Listing
@@ -33,14 +34,11 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
         }`}
         style={{ backgroundColor: listing.color }}
       >
-        <img
+        <ImageWithLoader
           src={photo(listing.image, 650)}
           alt={marketplaceLabel(t, listing.name, { id: listing.id })}
           loading="lazy"
-          className="block h-full w-full object-cover transition duration-350 group-hover:scale-[1.03]"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none'
-          }}
+          className="h-full w-full object-cover transition-[opacity,transform] duration-350 group-hover:scale-[1.03]"
         />
         <span className="listing-category absolute top-[11px] left-[11px] rounded-[2px] bg-white/[0.94] px-[7px] py-[5px] text-[9px] font-[620] text-forest-dark">
           {marketplaceLabel(t, listing.category, { type: 'category' })}

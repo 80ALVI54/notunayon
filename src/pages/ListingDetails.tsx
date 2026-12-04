@@ -21,6 +21,7 @@ import OfferModal from '../components/block/OfferModal.tsx'
 import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import EmptyState from '../components/ui/EmptyState.tsx'
+import ImageWithLoader from '../components/ui/ImageWithLoader.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
 
 function Spec({ title, value }: { title: string; value: string }) {
@@ -79,13 +80,10 @@ export default function ListingDetails() {
               className="relative h-[440px] overflow-hidden rounded-[4px] bg-media-fallback max-md:h-[300px]"
               style={{ backgroundColor: listing.color }}
             >
-              <img
+              <ImageWithLoader
                 src={photo(listing.image, 1200)}
                 alt={marketplaceLabel(t, listing.name, { id: listing.id })}
-                className="block h-full w-full object-cover object-center"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none'
-                }}
+                className="h-full w-full object-cover object-center"
               />
             </div>
             <div className="border-b border-line py-[25px]">

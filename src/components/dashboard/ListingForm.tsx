@@ -7,6 +7,7 @@ import type { Listing } from '../../types/index.ts'
 import { photo } from '../../utils/marketplace.ts'
 import Button from '../ui/Button.tsx'
 import { Field, SelectField } from '../ui/FormFields.tsx'
+import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 import SuccessState from '../ui/SuccessState.tsx'
 import DashPageHeader from './DashPageHeader.tsx'
 
@@ -257,8 +258,9 @@ export default function ListingForm() {
                 </small>
               </label>
               {preview && (
-                <img
-                  className="mt-2 max-h-[130px] object-cover"
+                <ImageWithLoader
+                  wrapperClassName="relative mt-2 h-[130px] w-full rounded-[3px] bg-media-fallback"
+                  className="h-full w-full object-cover"
                   src={preview}
                   alt="Listing preview"
                 />

@@ -24,6 +24,7 @@ import MatchingPreview from '../components/block/MatchingPreview.tsx'
 import SearchBox from '../components/block/SearchBox.tsx'
 import SupplyMap from '../components/block/SupplyMap.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
+import ImageWithLoader from '../components/ui/ImageWithLoader.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
 
 export default function Home() {
@@ -78,14 +79,11 @@ export default function Home() {
   return (
     <main>
       <section className="relative min-h-[660px] overflow-hidden bg-hero-bg text-white max-md:min-h-[635px] max-[420px]:min-h-[670px]">
-        <div
-          className="absolute inset-0 scale-[1.015] bg-[center_52%] bg-cover"
-          style={{
-            backgroundImage:
-              'url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=88")',
-          }}
-          role="img"
-          aria-label="Lush green farmland in Bangladesh"
+        <ImageWithLoader
+          src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=88"
+          alt="Lush green farmland in Bangladesh"
+          wrapperClassName="absolute inset-0 scale-[1.015]"
+          className="h-full w-full object-cover object-[center_52%]"
         />
         <div
           className="absolute inset-0 dark:hidden"
@@ -393,12 +391,12 @@ export default function Home() {
 
       <section className="bg-canvas pt-[30px] pb-20 max-md:pb-14">
         <div className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-2 overflow-hidden rounded-[5px] border border-line bg-surface-tint-soft max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-[420px]:w-[calc(100%-28px)]">
-          <div
-            className="min-h-[350px] bg-cover bg-center max-md:min-h-[240px]"
-            style={{
-              backgroundImage:
-                'url("https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1000&q=85")',
-            }}
+          <ImageWithLoader
+            src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1000&q=85"
+            alt="Truck supporting agricultural logistics"
+            loading="lazy"
+            wrapperClassName="relative h-full min-h-[350px] bg-logistics-fallback max-md:min-h-[240px]"
+            className="h-full w-full object-cover"
           />
           <div className="flex flex-col items-start justify-center p-[43px] max-md:p-[25px]">
             <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
