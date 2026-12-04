@@ -33,7 +33,7 @@ export default function TransactionsTable({ buyer = false }: { buyer?: boolean }
                   </small>
                 </td>
                 <td className="border-t border-line-soft px-3 py-[11px] align-middle text-[9px] text-muted">
-                  {item.buyer}
+                  {buyer ? item.seller || item.buyer : item.buyer}
                 </td>
                 <td className="border-t border-line-soft px-3 py-[11px] align-middle text-[9px] text-muted">
                   {marketplaceLabel(t, item.material, { id: item.id })}

@@ -10,6 +10,7 @@ import {
   ShoppingBag,
 } from 'lucide-react'
 import { useApp } from '../context/useApp.ts'
+import { transactionsSeed } from '../data/mockData.ts'
 import { calculateDemoMatches } from '../utils/matching.ts'
 import AnalyticsView from '../components/dashboard/AnalyticsView.tsx'
 import DashboardLayout from '../components/dashboard/DashboardLayout.tsx'
@@ -62,7 +63,7 @@ function BuyerOverview() {
         <StatCard
           icon={<ShoppingBag />}
           label="Purchases"
-          value="5"
+          value={transactionsSeed.length}
           trend="Order history"
         />
         <StatCard

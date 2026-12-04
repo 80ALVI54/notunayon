@@ -433,10 +433,10 @@ export default function Home() {
           </div>
           <div className="mt-[35px] grid grid-cols-4 border-y border-line max-md:grid-cols-2">
             {[
-              ['12', 'Active listings'],
-              ['5.2 MT', 'Materials exchanged'],
-              ['18', 'Verified producers'],
-              ['24', 'Registered buyers'],
+              [String(listings.filter((item) => !item.paused).length), 'Active listings'],
+              ['2.4 MT', 'Materials exchanged'],
+              ['8', 'Verified producers'],
+              ['12', 'Registered buyers'],
             ].map(([value, label], index) => (
               <div
                 key={label}

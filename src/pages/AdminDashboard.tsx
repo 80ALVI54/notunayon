@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { useApp } from '../context/useApp.ts'
-import { categories, usersSeed } from '../data/mockData.ts'
+import { categories, transactionsSeed, usersSeed } from '../data/mockData.ts'
 import type { Listing, SeedUser } from '../types/index.ts'
 import { formatPrice } from '../utils.ts'
 import { marketplaceLabel } from '../utils/marketplace.ts'
@@ -41,9 +41,19 @@ function AdminOverview({ listings, users }: { listings: Listing[]; users: SeedUs
         text="Overview of registered users, active listings, and exchange activity."
       />
       <div className="mb-4 grid grid-cols-4 gap-3 max-md:mb-2.5 max-md:grid-cols-2 max-md:gap-2">
-        <StatCard icon={<Users />} label="Total users" value="42" trend="Registered accounts" />
-        <StatCard icon={<ShoppingBag />} label="Buyers" value="24" trend="Active buyers" />
-        <StatCard icon={<Wheat />} label="Sellers" value="18" trend="Active producers" />
+        <StatCard icon={<Users />} label="Total users" value={users.length} trend="Registered accounts" />
+        <StatCard
+          icon={<ShoppingBag />}
+          label="Buyers"
+          value={users.filter((u) => u.type === 'Buyer').length}
+          trend="Active buyers"
+        />
+        <StatCard
+          icon={<Wheat />}
+          label="Sellers"
+          value={users.filter((u) => u.type === 'Seller').length}
+          trend="Active producers"
+        />
         <StatCard
           icon={<Package />}
           label="Active listings"
@@ -53,10 +63,15 @@ function AdminOverview({ listings, users }: { listings: Listing[]; users: SeedUs
         <StatCard
           icon={<ShieldCheck />}
           label="Pending verifications"
-          value="3"
+          value={users.filter((u) => u.status === 'Pending review').length}
           trend="Needs review"
         />
-        <StatCard icon={<ClipboardList />} label="Transactions" value="5" trend="Recorded orders" />
+        <StatCard
+          icon={<ClipboardList />}
+          label="Transactions"
+          value={transactionsSeed.length}
+          trend="Recorded orders"
+        />
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-md:mt-[9px] max-md:grid-cols-1 max-md:gap-[9px]">
         <div className="min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">

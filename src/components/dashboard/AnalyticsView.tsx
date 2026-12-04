@@ -21,22 +21,22 @@ export default function AnalyticsView({ type }: { type: DashboardRole }) {
         <StatCard
           icon={<Eye />}
           label="Listing views"
-          value={buyer ? '84' : '218'}
+          value={buyer ? '28' : '64'}
           trend="Last 30 days"
         />
         <StatCard
           icon={<HandCoins />}
           label={buyer ? 'Offers sent' : 'Offers received'}
-          value={buyer ? '12' : '18'}
+          value={buyer ? '4' : '6'}
           trend="Active cycle"
         />
         <StatCard
           icon={<TrendingUp />}
           label={buyer ? 'Spend this month' : 'Sales this month'}
-          value="৳24,500"
-          trend="This month"
+          value={buyer ? '৳9,200' : '৳16,700'}
+          trend="Last 30 days"
         />
-        <StatCard icon={<CalendarDays />} label="Active days" value="22" trend="Past 30 days" />
+        <StatCard icon={<CalendarDays />} label="Active days" value="14" trend="Past 30 days" />
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-md:mt-[9px] max-md:grid-cols-1 max-md:gap-[9px]">
         <div className="min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">
@@ -56,7 +56,7 @@ export default function AnalyticsView({ type }: { type: DashboardRole }) {
           <MiniChart tall />
           <div className="flex justify-between border-t border-line-soft pt-2.5 text-[9px] text-muted">
             <span>Week to date</span>
-            <b className="text-ink-soft">{buyer ? '12 actions' : '218 views'}</b>
+            <b className="text-ink-soft">{buyer ? '4 actions' : '64 views'}</b>
           </div>
         </div>
         <div className="min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">
@@ -73,10 +73,10 @@ export default function AnalyticsView({ type }: { type: DashboardRole }) {
           <div className="grid gap-[17px] pt-2">
             {(
               [
-                ['Rice by-products', 76],
-                ['Crop residues', 58],
-                ['Animal manure', 42],
-                ['Poultry waste', 30],
+                ['Crop residues', 43],
+                ['Rice by-products', 29],
+                ['Poultry waste', 14],
+                ['Animal manure', 14],
               ] as Array<[string, number]>
             ).map(([label, amount]) => (
               <div key={label} className="grid grid-cols-[100px_1fr_28px] items-center gap-[7px]">

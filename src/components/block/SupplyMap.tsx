@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { ArrowRight, MapPin } from 'lucide-react'
+import { useApp } from '../../context/useApp.ts'
 import { marketplaceLabel } from '../../utils/marketplace.ts'
 
 interface SupplySpot {
@@ -14,15 +15,17 @@ interface SupplySpot {
   ochre: boolean
 }
 
-const spots: SupplySpot[] = [
-  { city: 'Rangpur', lat: 25.7439, lng: 89.2752, amount: '3 listings', ochre: false },
-  { city: 'Dinajpur', lat: 25.6217, lng: 88.6354, amount: '2 listings', ochre: true },
-  { city: 'Bogura', lat: 24.8465, lng: 89.3773, amount: '4 listings', ochre: false },
-  { city: 'Rajshahi', lat: 24.3745, lng: 88.6042, amount: '2 listings', ochre: false },
-  { city: 'Mymensingh', lat: 24.7471, lng: 90.4203, amount: '3 listings', ochre: true },
-  { city: 'Gazipur', lat: 23.9999, lng: 90.4203, amount: '5 listings', ochre: false },
-  { city: 'Cumilla', lat: 23.4607, lng: 91.1809, amount: '1 listing', ochre: true },
-  { city: 'Jashore', lat: 23.1664, lng: 89.2081, amount: '2 listings', ochre: false },
+const spotCoords: Array<{ city: string; lat: number; lng: number; ochre: boolean }> = [
+  { city: 'Rangpur', lat: 25.7439, lng: 89.2752, ochre: false },
+  { city: 'Dinajpur', lat: 25.6217, lng: 88.6354, ochre: true },
+  { city: 'Bogura', lat: 24.8465, lng: 89.3773, ochre: false },
+  { city: 'Rajshahi', lat: 24.3745, lng: 88.6042, ochre: false },
+  { city: 'Natore', lat: 24.4206, lng: 89.0003, ochre: false },
+  { city: 'Mymensingh', lat: 24.7471, lng: 90.4203, ochre: true },
+  { city: 'Gazipur', lat: 23.9999, lng: 90.4203, ochre: false },
+  { city: 'Cumilla', lat: 23.4607, lng: 91.1809, ochre: true },
+  { city: 'Kushtia', lat: 23.9013, lng: 89.1204, ochre: true },
+  { city: 'Jashore', lat: 23.1664, lng: 89.2081, ochre: false },
 ]
 
 function createPinIcon(spot: SupplySpot): L.DivIcon {
@@ -86,8 +89,27 @@ function createPopupContent(spot: SupplySpot, onBrowse: (city: string) => void):
 
 export default function SupplyMap() {
   const { t } = useTranslation()
+  const { listings } = useApp()
   const navigate = useNavigate()
   const mapContainerRef = useRef<HTMLDivElement | null>(null)
+
+  const spots = useMemo<SupplySpot[]>(() => {
+    const counts = new Map<string, number>()
+    for (const item of listings) {
+      if (item.paused) continue
+      counts.set(item.location, (counts.get(item.location) || 0) + 1)
+    }
+    return spotCoords
+      .map((coord) => {
+        const count = counts.get(coord.city) || 0
+        if (!count) return null
+        return {
+          ...coord,
+          amount: `${count} ${count === 1 ? 'listing' : 'listings'}`,
+        }
+      })
+      .filter((spot): spot is SupplySpot => Boolean(spot))
+  }, [listings])
 
   useEffect(() => {
     const container = mapContainerRef.current
@@ -121,7 +143,7 @@ export default function SupplyMap() {
     return () => {
       map.remove()
     }
-  }, [navigate])
+  }, [navigate, spots])
 
   return (
     <div className="grid min-h-[405px] grid-cols-[35%_65%] overflow-hidden rounded-[5px] border border-line bg-surface-tint-soft max-md:grid-cols-1">

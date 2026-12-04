@@ -45,7 +45,7 @@ export default function Contact() {
             <Phone className="h-[35px] w-[35px] rounded-[3px] bg-surface-tint p-[9px] text-eyebrow" />
             <div>
               <span className="block text-[9px] text-subtle">{t('auth.phone')}</span>
-              <b className="mt-[3px] block text-[11px] text-ink-soft">+880 1700-000000</b>
+              <b className="mt-[3px] block text-[11px] text-ink-soft">+8801900000000</b>
               <small className="mt-[3px] block text-[9px] text-muted">
                 {bn ? 'সরবরাহ ও পরিবহন সহায়তা ডেস্ক' : 'Sourcing & logistics support desk'}
               </small>

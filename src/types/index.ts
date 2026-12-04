@@ -60,6 +60,7 @@ export interface Offer {
 export interface TransactionRecord {
   id: string
   buyer: string
+  seller?: string
   material: string
   quantity: string
   amount: string

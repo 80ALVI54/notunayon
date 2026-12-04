@@ -70,8 +70,8 @@ function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Off
         <StatCard
           icon={<Wallet />}
           label="Total earnings"
-          value="৳46,500"
-          trend="Completed orders"
+          value="৳16,700"
+          trend="5 orders recorded"
         />
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-md:mt-[9px] max-md:grid-cols-1 max-md:gap-[9px]">
@@ -112,7 +112,7 @@ function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Off
           <div className="flex justify-between border-t border-line-soft pt-2.5 text-[9px] text-muted">
             <span>Listing views</span>
             <b className="text-ink-soft">
-              218 <small className="text-[8px] font-[450] text-subtle">views</small>
+              64 <small className="text-[8px] font-[450] text-subtle">views</small>
             </b>
           </div>
         </section>

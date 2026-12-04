@@ -5,25 +5,118 @@ import { marketplaceLabel } from '../../utils/marketplace.ts'
 import Button from '../ui/Button.tsx'
 import DashPageHeader from './DashPageHeader.tsx'
 
-const contacts: Array<[string, string, string]> = [
-  ['Mrittika Organics', 'Rice Husk', '10:24 AM'],
-  ['GreenFlame Bioenergy', 'Rice Straw', 'Yesterday'],
-  ['Shobuj Krishi Inputs', 'Cattle Manure', '18 Nov'],
+interface ChatEntry {
+  fromSelf: boolean
+  text: string
+  time: string
+}
+
+interface ContactThread {
+  name: string
+  material: string
+  lastTime: string
+  messages: ChatEntry[]
+}
+
+const initialThreads: ContactThread[] = [
+  {
+    name: 'Mrittika Organic Compost',
+    material: 'Rice Husk',
+    lastTime: '10:24 AM',
+    messages: [
+      {
+        fromSelf: false,
+        text: 'Assalamu alaikum. Is the 1.5 MT dry rice husk lot in Godagari still packed in 40 kg PP bags?',
+        time: '10:18 AM',
+      },
+      {
+        fromSelf: true,
+        text: 'Wa alaikum assalam. Yes, 37 bags are stacked inside the covered mill shed, moisture below 11%.',
+        time: '10:21 AM',
+      },
+      {
+        fromSelf: false,
+        text: 'Great — we can send a pickup van Thursday at 8 AM for 500 kg and settle via bank transfer after the weighbridge slip.',
+        time: '10:24 AM',
+      },
+    ],
+  },
+  {
+    name: 'GreenFlame Briquette Ltd.',
+    material: 'Rice Straw',
+    lastTime: 'Yesterday',
+    messages: [
+      {
+        fromSelf: false,
+        text: 'Hi, what is the average weight per bale for the Dinajpur Aman straw?',
+        time: 'Yesterday, 4:05 PM',
+      },
+      {
+        fromSelf: true,
+        text: 'Around 22 kg per bale. They were baled field-dry and kept off the ground on bamboo pallets.',
+        time: 'Yesterday, 4:18 PM',
+      },
+    ],
+  },
+  {
+    name: 'Shobuj Krishi Bio-Inputs',
+    material: 'Cattle Manure',
+    lastTime: '02 Dec',
+    messages: [
+      {
+        fromSelf: false,
+        text: 'Thank you for accepting our 400 kg composted manure offer. Confirming our covered van arrival on Friday.',
+        time: '02 Dec, 11:40 AM',
+      },
+      {
+        fromSelf: true,
+        text: 'Noted. Gate loading opens at 7:30 AM — ask for Karim at the Bogura farm office.',
+        time: '02 Dec, 11:52 AM',
+      },
+    ],
+  },
+  {
+    name: 'EcoBoard Particle Ltd.',
+    material: 'Rice Husk',
+    lastTime: '30 Nov',
+    messages: [
+      {
+        fromSelf: false,
+        text: 'Can you lock ৳8.5/kg for a 600 kg weekly pilot delivery to our Konabari, Gazipur plant?',
+        time: '30 Nov, 3:10 PM',
+      },
+      {
+        fromSelf: true,
+        text: 'At ৳8.5/kg ex-mill Rajshahi works; with Gazipur transport included it would be ৳10.2/kg.',
+        time: '30 Nov, 3:29 PM',
+      },
+    ],
+  },
 ]
 
 export default function MessageDemo() {
   const { t } = useTranslation()
   const [active, setActive] = useState(0)
-  const [messages, setMessages] = useState<string[]>([
-    'Hello, I’m interested in discussing your material listing.',
-    'Thanks for reaching out. We can discuss collection timing and available quantities.',
-  ])
+  const [threads, setThreads] = useState<ContactThread[]>(initialThreads)
   const [value, setValue] = useState('')
+
+  const currentThread = threads[active]
 
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!value.trim()) return
-    setMessages([...messages, value.trim()])
+    const text = value.trim()
+    setThreads((prev) =>
+      prev.map((thread, idx) =>
+        idx === active
+          ? {
+              ...thread,
+              lastTime: 'Just now',
+              messages: [...thread.messages, { fromSelf: true, text, time: 'Just now' }],
+            }
+          : thread,
+      ),
+    )
     setValue('')
   }
 
@@ -46,36 +139,36 @@ export default function MessageDemo() {
               <Plus size={16} />
             </button>
           </div>
-          {contacts.map(([name, material, time], index) => (
+          {threads.map((thread, index) => (
             <button
               className={`grid w-full grid-cols-[31px_1fr_auto] items-center gap-[7px] border-0 border-b border-line-soft p-[11px] text-left max-md:w-auto max-md:min-w-[145px] max-md:grid-cols-[28px_1fr] max-md:border-r ${
                 active === index ? 'bg-surface-tint' : 'bg-surface hover:bg-surface-tint-soft'
               }`}
-              key={name}
+              key={thread.name}
               onClick={() => setActive(index)}
             >
               <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-surface-tint text-[10px] font-bold text-eyebrow">
-                {name.slice(0, 1)}
+                {thread.name.slice(0, 1)}
               </span>
               <span>
-                <b className="block text-[9px] text-ink-soft">{name}</b>
+                <b className="block text-[9px] text-ink-soft">{thread.name}</b>
                 <small className="mt-[3px] block text-[8px] text-muted">
-                  {marketplaceLabel(t, material, { fixed: true })}
+                  {marketplaceLabel(t, thread.material, { fixed: true })}
                 </small>
               </span>
-              <time className="text-[7px] text-subtle max-md:hidden">{time}</time>
+              <time className="text-[7px] text-subtle max-md:hidden">{thread.lastTime}</time>
             </button>
           ))}
         </aside>
         <section className="flex min-w-0 flex-col">
           <div className="flex items-center gap-2 border-b border-line-soft px-[13px] py-2.5 max-md:px-2.5 max-md:py-[7px]">
             <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-surface-tint text-[10px] font-bold text-eyebrow">
-              {contacts[active][0].slice(0, 1)}
+              {currentThread.name.slice(0, 1)}
             </span>
             <div>
-              <b className="block text-[9px] text-ink-soft">{contacts[active][0]}</b>
+              <b className="block text-[9px] text-ink-soft">{currentThread.name}</b>
               <small className="mt-[3px] block text-[8px] text-muted">
-                Regarding {marketplaceLabel(t, contacts[active][1], { fixed: true })}
+                Regarding {marketplaceLabel(t, currentThread.material, { fixed: true })}
               </small>
             </div>
             <span className="ml-auto inline-flex items-center gap-[5px] text-[8px] text-muted">
@@ -86,18 +179,18 @@ export default function MessageDemo() {
             <span className="self-center bg-surface-tint px-[7px] py-[5px] text-[8px] text-muted">
               Today · Active thread
             </span>
-            {messages.map((message, index) => (
+            {currentThread.messages.map((message, index) => (
               <div
                 className={`max-w-[74%] px-[11px] py-[9px] ${
-                  index % 2
+                  message.fromSelf
                     ? 'self-end rounded-[7px_2px_7px_7px] bg-chat-msg-mine'
                     : 'self-start rounded-[2px_7px_7px_7px] bg-chat-msg-bubble'
                 }`}
-                key={`${message}-${index}`}
+                key={`${message.text}-${index}`}
               >
-                <p className="m-0 text-[9px] leading-[1.7] text-ink-soft">{message}</p>
+                <p className="m-0 text-[9px] leading-[1.7] text-ink-soft">{message.text}</p>
                 <small className="mt-[5px] block text-[7px] text-subtle">
-                  {index % 2 ? 'You' : contacts[active][0]} · {index ? '10:24 AM' : '10:20 AM'}
+                  {message.fromSelf ? 'You' : currentThread.name} · {message.time}
                 </small>
               </div>
             ))}

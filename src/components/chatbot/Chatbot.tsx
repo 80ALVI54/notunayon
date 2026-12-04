@@ -143,7 +143,7 @@ export default function Chatbot({ listings = listingsSeed }: { listings?: Listin
         {open ? <X size={23} /> : <MessageCircle size={23} />}
         {!open && (
           <span className="max-[600px]:hidden">
-            {i18n.resolvedLanguage === 'bn' ? 'তনু AI-এর কাছে জিজ্ঞাসা করুন' : 'Ask Tonu AI'}
+            {i18n.resolvedLanguage === 'bn' ? 'তনু কে জিজ্ঞাসা করুন' : 'Ask Tonu'}
           </span>
         )}
       </button>
