@@ -7,7 +7,7 @@ export default function ChatSuggestions({ onSelect }: { onSelect: (question: str
 
   return (
     <div
-      className="mt-[11px] ml-[35px] grid gap-1.5 animate-[notu-message-in_0.24s_ease_both] motion-reduce:animate-none"
+      className="mt-[11px] ml-[35px] grid gap-1.5 animate-[tonu-message-in_0.24s_ease_both] motion-reduce:animate-none"
       aria-label={t('chatbot.suggested')}
     >
       <div className="mb-px flex items-center gap-1.5 text-[9px] font-[650] text-chat-meta">

@@ -231,7 +231,7 @@ html.dark {
   --font-serif: Georgia, "Times New Roman", "Anek Bangla", serif;
 }
 
-@keyframes notu-message-in {
+@keyframes tonu-message-in {
   from {
     opacity: 0;
     transform: translateY(5px);
@@ -242,7 +242,7 @@ html.dark {
   }
 }
 
-@keyframes notu-typing {
+@keyframes tonu-typing {
   0%,
   60%,
   100% {
@@ -255,7 +255,7 @@ html.dark {
   }
 }
 
-@keyframes notu-shimmer {
+@keyframes tonu-shimmer {
   0% {
     background-position: 200% 0;
   }
@@ -264,7 +264,7 @@ html.dark {
   }
 }
 
-.notu-shimmer {
+.tonu-shimmer {
   background-color: var(--skeleton-base);
   background-image: linear-gradient(
     90deg,
@@ -273,11 +273,11 @@ html.dark {
     var(--skeleton-base) 90%
   );
   background-size: 200% 100%;
-  animation: notu-shimmer 1.4s ease-in-out infinite;
+  animation: tonu-shimmer 1.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .notu-shimmer {
+  .tonu-shimmer {
     animation: none;
   }
 }

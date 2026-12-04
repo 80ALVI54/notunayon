@@ -13,7 +13,7 @@ export default function ChatMessage({ message }: { message: ChatMessageItem }) {
 
   return (
     <article
-      className={`flex items-start gap-2 animate-[notu-message-in_0.2s_ease_both] motion-reduce:animate-none ${
+      className={`flex items-start gap-2 animate-[tonu-message-in_0.2s_ease_both] motion-reduce:animate-none ${
         isAssistant ? '' : 'flex-row-reverse'
       }`}
     >
@@ -69,7 +69,7 @@ export function TypingIndicator() {
   const { t } = useTranslation()
   return (
     <div
-      className="flex items-start gap-2 animate-[notu-message-in_0.2s_ease_both] motion-reduce:animate-none"
+      className="flex items-start gap-2 animate-[tonu-message-in_0.2s_ease_both] motion-reduce:animate-none"
       role="status"
       aria-label={t('chatbot.typing')}
     >
@@ -80,9 +80,9 @@ export function TypingIndicator() {
         <Bot size={16} />
       </span>
       <div className="flex h-[33px] items-center gap-1 rounded-[2px_8px_8px_8px] border border-chat-bubble-border bg-chat-bubble px-3">
-        <i className="h-[5px] w-[5px] animate-[notu-typing_1s_ease-in-out_infinite] rounded-full bg-eyebrow motion-reduce:animate-none" />
-        <i className="h-[5px] w-[5px] animate-[notu-typing_1s_ease-in-out_infinite_0.14s] rounded-full bg-eyebrow motion-reduce:animate-none" />
-        <i className="h-[5px] w-[5px] animate-[notu-typing_1s_ease-in-out_infinite_0.28s] rounded-full bg-eyebrow motion-reduce:animate-none" />
+        <i className="h-[5px] w-[5px] animate-[tonu-typing_1s_ease-in-out_infinite] rounded-full bg-eyebrow motion-reduce:animate-none" />
+        <i className="h-[5px] w-[5px] animate-[tonu-typing_1s_ease-in-out_infinite_0.14s] rounded-full bg-eyebrow motion-reduce:animate-none" />
+        <i className="h-[5px] w-[5px] animate-[tonu-typing_1s_ease-in-out_infinite_0.28s] rounded-full bg-eyebrow motion-reduce:animate-none" />
       </div>
     </div>
   )
