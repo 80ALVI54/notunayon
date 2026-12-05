@@ -10,8 +10,24 @@ Our vision is to transform underutilized agricultural resources into economic op
 ---
 <img width="736" height="387" alt="Screenshot 2026-12-05 at 10 10 27 PM" src="https://github.com/user-attachments/assets/4d2eea0d-352d-45eb-8f44-70a959dfc502" />
 
+---
 
-## 🎯 The Problem
+## Table of Contents
+
+- [1. The Problem](#1-the-problem)
+- [2. Our Solution](#2-our-solution)
+- [3. Key Features](#3-key-features)
+- [4. Technology Stack](#4-technology-stack)
+- [5. System Architecture](#5-system-architecture)
+- [6. Development Setup](#6-development-setup)
+- [7. Sustainability Impact](#7-sustainability-impact)
+- [8. Future Roadmap](#8-future-roadmap)
+- [9. Research & References](#9-research--references)
+- [10. Our Vision](#10-our-vision)
+
+---
+
+## 1. The Problem
 
 Bangladesh has significant agricultural biomass resources, but the biomass trading ecosystem faces several challenges:
 
@@ -21,7 +37,7 @@ Bangladesh has significant agricultural biomass resources, but the biomass tradi
 - **Lack of Transparency:** Comparing available products, quantities and prices can be difficult.
 - **Underutilized Resources:** Agricultural residues have opportunities for more productive utilization.
 
-## 💡 Our Solution
+## 2. Our Solution
 
 Notunayon aims to establish a dedicated online marketplace for agricultural biomass in Bangladesh.
 
@@ -37,7 +53,7 @@ The platform is designed to:
 <img width="1451" height="784" alt="Screenshot 2026-12-05 at 10 11 52 PM" src="https://github.com/user-attachments/assets/6716ed38-e844-4488-aa37-d6800723bcd3" />
 
 
-## ✨ Key Features
+## 3. Key Features
 
 - **Digital Biomass Marketplace:** A dedicated platform for agricultural biomass discovery and trading.
 - **User Registration and Login:** Interfaces for users to access the platform.
@@ -54,7 +70,7 @@ The platform is designed to:
 
 ---
 
-## 🛠️ Technology Stack
+## 4. Technology Stack
 
 | Technology | Purpose |
 |---|---|
@@ -68,7 +84,7 @@ The platform is designed to:
 
 ---
 
-## 🏗️ System Architecture
+## 5. System Architecture
 <img width="1147" height="645" alt="Screenshot 2026-12-05 at 10 13 36 PM" src="https://github.com/user-attachments/assets/c336019d-fafc-41c9-aace-55b83ec8acc6" />
 
 
@@ -83,11 +99,16 @@ The planned next development phase includes:
 - Persistent user and product data.
 - Complete authentication and authorization infrastructure.
 - Marketplace transaction workflows.
-- Further Tonu AI integration.
 
 ---
 
-## 🌍 Sustainability Impact
+## 6. Development Setup
+
+For prerequisites, local installation steps, available npm scripts, tooling configuration, and project directory details, see the [Development Environment Setup Guide](./DEVELOPMENT.md).
+
+---
+
+## 7. Sustainability Impact
 
 Notunayon aligns with:
 
@@ -101,18 +122,17 @@ By facilitating connections between agricultural biomass suppliers and potential
 
 ---
 
-## 🚀 Future Roadmap
+## 8. Future Roadmap
 
 - **Backend Development:** Build the backend infrastructure and integrate a persistent database.
 - **Marketplace Integration:** Develop complete supplier and buyer workflows.
-- **Tonu AI Enhancement:** Expand the AI assistant's verified capabilities.
 - **Supplier Onboarding:** Connect with agricultural biomass suppliers across Bangladesh.
 - **Nationwide Expansion:** Build a broader digital biomass trading ecosystem.
 - **Sustainable Partnerships:** Explore opportunities with biomass processors and industrial buyers.
 
 ---
 
-## 📚 Research & References
+## 9. Research & References
 
 1. Akter et al. (2024). *Techno-economics and environmental sustainability of agricultural biomass-based energy potential.* Applied Energy, 359, 122662. [DOI](https://doi.org/10.1016/j.apenergy.2024.122662)
 2. Bangladesh Bureau of Statistics (BBS). [Official Website](https://bbs.gov.bd/)
@@ -120,7 +140,7 @@ By facilitating connections between agricultural biomass suppliers and potential
 
 ---
 
-## 🎯 Our Vision
+## 10. Our Vision
 
 To transform the way agricultural biomass is discovered, traded and utilized by building a nationwide digital ecosystem that creates opportunities for suppliers and provides accessible sourcing opportunities for buyers.
 
