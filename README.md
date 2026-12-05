@@ -42,7 +42,7 @@ The platform is designed to:
 - **Product Discovery:** Marketplace browsing and available search or filtering functionality.
 - **Responsive Interface:** A modern interface designed for convenient navigation.
 - **Multilingual Experience:** English and Bangla language support.
-- **Tonu AI:** An AI assistant concept integrated into the Notunayon ecosystem.
+
 
 *Note: Feature availability and integration status depend on the current implementation. Planned backend functionality is not represented as an existing production service.*
 
