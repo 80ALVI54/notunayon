@@ -81,6 +81,8 @@ The platform is designed to:
 | React Router | Client-side navigation |
 | i18next | Multilingual support |
 | Leaflet | Interactive mapping functionality |
+| Node.js 24 (built-in HTTP) | Backend API and static hosting |
+| SQLite (`node:sqlite`) | Persistent database (users, listings, offers, orders, messages, admin) |
 
 ---
 
@@ -88,17 +90,15 @@ The platform is designed to:
 <img width="1147" height="645" alt="Screenshot 2026-12-05 at 10 13 36 PM" src="https://github.com/user-attachments/assets/c336019d-fafc-41c9-aace-55b83ec8acc6" />
 
 
-Notunayon currently focuses on its frontend application and user experience.
+Notunayon includes a production-ready backend in the `server/` folder alongside the React frontend.
 
-The frontend architecture organizes the interface, navigation, application components and marketplace workflows.
+- **Authentication and roles:** buyer, seller, and administrator accounts with secure password hashing, cookie sessions, and role/ownership checks.
+- **Marketplace:** listings CRUD, categories, search/filter/sort/pagination, image uploads, saved listings, and buyer requests.
+- **Offers and orders:** buyers send offers; sellers accept, reject, or counter; accepted offers create orders with real inventory tracking and cancellation restoration.
+- **Administration:** seller verification, user suspension, listing moderation, category management, reports, real statistics, audit logs, and platform settings.
+- **Persistence:** SQLite database with versioned migrations, demo seed data, and integration tests.
 
-The planned next development phase includes:
-
-- Backend API development.
-- Database integration.
-- Persistent user and product data.
-- Complete authentication and authorization infrastructure.
-- Marketplace transaction workflows.
+See [API.md](./API.md) for endpoints, [BACKEND.md](./BACKEND.md) for architecture and schema, and [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, testing, and production deployment.
 
 ---
 

@@ -1,4 +1,3 @@
-import { recommendationsSeed } from '../data/mockData.ts'
 import type { Listing, MatchResult } from '../types/index.ts'
 
 export const demoMatchWeights = {
@@ -18,6 +17,7 @@ const demoDistances: Record<string, number> = {
   Bogura: 185,
 }
 
+// The buyer sourcing profile shown on the recommendations screen.
 const matchRequest = {
   material: 'rice husk',
   acceptableCategories: ['Rice by-products', 'Crop residues'],
@@ -28,23 +28,25 @@ const matchRequest = {
 }
 
 export function calculateDemoMatches(listings: Listing[]): MatchResult[] {
-  return recommendationsSeed
-    .map(({ listingId }) => listings.find((listing) => listing.id === listingId))
+  return listings
     .filter(
-      (listing): listing is Listing =>
-        Boolean(listing) &&
-        !listing!.paused &&
-        matchRequest.acceptableCategories.includes(listing!.category) &&
-        listing!.quantity >= matchRequest.minimumQuantity,
+      (listing) =>
+        !listing.paused &&
+        listing.status !== 'removed' &&
+        matchRequest.acceptableCategories.includes(listing.category) &&
+        (listing.quantity_kg ?? listing.quantity * 1000) >= matchRequest.minimumQuantity * 1000,
     )
     .map((listing) => {
-      const exactMaterial = listing.name.toLowerCase().includes(matchRequest.material)
+      const name = listing.name.toLowerCase()
+      const exactMaterial = name.includes(matchRequest.material)
       const distance = demoDistances[listing.location] ?? 250
-      const quantityScore = listing.quantity <= matchRequest.targetQuantity ? 100 : 75
+      const quantityKg = listing.quantity_kg ?? listing.quantity * 1000
+      const pricePerKg = listing.price_per_kg ?? listing.price
+      const quantityScore = quantityKg <= matchRequest.targetQuantity * 1000 ? 100 : 75
       const priceScore =
-        listing.price <= matchRequest.maxPrice
+        pricePerKg <= matchRequest.maxPrice
           ? 100
-          : Math.max(0, 100 - ((listing.price - matchRequest.maxPrice) / matchRequest.maxPrice) * 100)
+          : Math.max(0, 100 - ((pricePerKg - matchRequest.maxPrice) / matchRequest.maxPrice) * 100)
       const conditionScore = /dry|baled/i.test(listing.condition) ? 100 : 55
       const scores: Record<MatchFactor, number> = {
         material: exactMaterial ? 100 : listing.category === 'Rice by-products' ? 78 : 58,

@@ -10,7 +10,6 @@ import {
   ShoppingBag,
 } from 'lucide-react'
 import { useApp } from '../context/useApp.ts'
-import { transactionsSeed } from '../data/mockData.ts'
 import { calculateDemoMatches } from '../utils/matching.ts'
 import AnalyticsView from '../components/dashboard/AnalyticsView.tsx'
 import DashboardLayout from '../components/dashboard/DashboardLayout.tsx'
@@ -26,7 +25,7 @@ import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import StatCard from '../components/ui/StatCard.tsx'
 
 function BuyerOverview() {
-  const { offers, saved, listings } = useApp()
+  const { offers, saved, listings, orders } = useApp()
   const recommendations = calculateDemoMatches(listings).slice(0, 3)
 
   return (
@@ -63,14 +62,14 @@ function BuyerOverview() {
         <StatCard
           icon={<ShoppingBag />}
           label="Purchases"
-          value={transactionsSeed.length}
+          value={orders.filter((order) => order.status !== 'Cancelled').length}
           trend="Order history"
         />
         <StatCard
           icon={<Heart />}
           label="Saved listings"
           value={saved.length}
-          trend="This browser session"
+          trend="Saved in your account"
         />
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-md:mt-[9px] max-md:grid-cols-1 max-md:gap-[9px]">

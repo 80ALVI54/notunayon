@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, CheckCircle2, ImagePlus, ShieldCheck } from 'lucide-react'
+import { errorMessage, uploadImageFile } from '../../api.ts'
 import { useApp } from '../../context/useApp.ts'
-import { categories } from '../../data/mockData.ts'
-import type { Listing } from '../../types/index.ts'
+import { DEFAULT_CATEGORY_PHOTO } from '../../data/constants.ts'
 import { photo } from '../../utils/marketplace.ts'
 import Button from '../ui/Button.tsx'
 import { Field, SelectField } from '../ui/FormFields.tsx'
@@ -11,27 +11,24 @@ import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 import SuccessState from '../ui/SuccessState.tsx'
 import DashPageHeader from './DashPageHeader.tsx'
 
-const defaultCategoryPhoto: Record<string, string> = {
-  'Animal manure': '/products/cattle-manure.jpg',
-  'Poultry waste': '/products/poultry-litter.jpg',
-  'Rice by-products': '/products/rice-husk.jpg',
-  'Crop residues': '/products/rice-straw.jpg',
-  'Coconut by-products': '/products/coconut-husk.jpg',
-  'Other agricultural residues': '/products/sugarcane-bagasse.jpg',
-}
-
 export default function ListingForm() {
-  const { listings, setListings } = useApp()
+  const { myListings, listings, categories, user, createListing, updateListing } = useApp()
   const navigate = useNavigate()
   const location = useLocation()
   const id = new URLSearchParams(location.search).get('id')
-  const existing = listings.find((item) => item.id === id)
+  const existing =
+    myListings.find((item) => item.id === id) || listings.find((item) => item.id === id)
+  const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState(existing?.image ? photo(existing.image, 500) : '')
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [formKey, setFormKey] = useState(0)
+  const categoryOptions = categories.length
+    ? categories.map((item) => item.name)
+    : Object.keys(DEFAULT_CATEGORY_PHOTO)
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     const name = data.get('name')?.toString().trim() || ''
@@ -41,34 +38,41 @@ export default function ListingForm() {
       setError('Enter a material name, price, and positive quantity.')
       return
     }
-    const category = data.get('category')?.toString() || categories[0]
-    const record: Listing = {
-      ...(existing || {}),
-      id: existing?.id || `listing-${Date.now()}`,
-      name,
-      category,
-      price,
-      unit: data.get('priceUnit')?.toString() || 'kg',
-      quantity,
-      quantityUnit: data.get('quantityUnit')?.toString() || 'MT',
-      seller: data.get('business')?.toString() || 'Green Valley Agro',
-      location: data.get('location')?.toString() || '',
-      condition: data.get('condition')?.toString() || 'Dry',
-      availability: data.get('availability')?.toString() || 'Available now',
-      frequency: data.get('frequency')?.toString() || 'One-time',
-      minimum: Number(data.get('minimum')) || 1,
-      description: data.get('description')?.toString() || '',
-      image: preview || existing?.image || defaultCategoryPhoto[category] || '/products/rice-husk.jpg',
-      color: existing?.color || '#98764f',
-      tags: ['Listed online'],
-    }
-    setListings((rows) =>
-      existing
-        ? rows.map((item) => (item.id === existing.id ? record : item))
-        : [record, ...rows],
-    )
-    setSuccess(true)
+    const category = data.get('category')?.toString() || categoryOptions[0]
+    setSubmitting(true)
     setError('')
+    try {
+      let image = existing?.image || DEFAULT_CATEGORY_PHOTO[category] || '/products/rice-husk.jpg'
+      if (file) {
+        image = await uploadImageFile(file)
+      }
+      const payload = {
+        name,
+        category,
+        price,
+        unit: data.get('priceUnit')?.toString() || 'kg',
+        quantity,
+        quantityUnit: data.get('quantityUnit')?.toString() || 'MT',
+        location: data.get('location')?.toString().trim() || '',
+        condition: data.get('condition')?.toString() || 'Dry',
+        availability: data.get('availability')?.toString() || 'Available now',
+        frequency: data.get('frequency')?.toString() || 'One-time',
+        minimum: Number(data.get('minimum')) || 1,
+        description: data.get('description')?.toString() || '',
+        negotiable: Boolean(data.get('negotiable')),
+        image,
+      }
+      if (existing) {
+        await updateListing(existing.id, payload)
+      } else {
+        await createListing(payload)
+      }
+      setSuccess(true)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not save the listing.'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -92,6 +96,8 @@ export default function ListingForm() {
               className="mx-auto mb-3 flex w-fit"
               onClick={() => {
                 setSuccess(false)
+                setFile(null)
+                setPreview('')
                 setFormKey((key) => key + 1)
               }}
             >
@@ -114,14 +120,14 @@ export default function ListingForm() {
                 </p>
               </div>
               <span className="inline-flex items-center gap-[5px] rounded-[2px] bg-surface-tint px-[7px] py-[5px] text-[8px] font-[760] tracking-[0.06em] text-chip-text">
-                NEW LISTING
+                {existing ? 'EDIT LISTING' : 'NEW LISTING'}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 max-md:gap-[9px] max-[420px]:grid-cols-1">
               <SelectField
                 label="Material category *"
                 name="category"
-                options={categories}
+                options={categoryOptions}
                 defaultValue={existing?.category}
                 required
                 translateCategories
@@ -139,7 +145,7 @@ export default function ListingForm() {
                 label="Farm / business name"
                 name="business"
                 placeholder="Your business name"
-                defaultValue={existing?.seller}
+                defaultValue={existing?.seller || user?.business || ''}
               />
               <Field
                 label="Description"
@@ -172,6 +178,7 @@ export default function ListingForm() {
                 name="price"
                 type="number"
                 min={1}
+                step={0.01}
                 defaultValue={existing?.price}
                 required
               />
@@ -183,7 +190,12 @@ export default function ListingForm() {
               />
             </div>
             <label className="inline-flex items-center gap-1.5 text-[10px] text-muted">
-              <input name="negotiable" type="checkbox" defaultChecked className="accent-eyebrow" />{' '}
+              <input
+                name="negotiable"
+                type="checkbox"
+                defaultChecked={existing?.negotiable !== false}
+                className="accent-eyebrow"
+              />{' '}
               Price is negotiable
             </label>
             <div className="grid grid-cols-2 gap-3 max-md:gap-[9px] max-[420px]:grid-cols-1">
@@ -242,11 +254,14 @@ export default function ListingForm() {
               <label className="flex min-h-[90px] cursor-pointer flex-col items-center justify-center gap-[5px] border border-dashed border-line-strong bg-input text-muted">
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   className="hidden"
                   onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) setPreview(URL.createObjectURL(file))
+                    const nextFile = e.target.files?.[0]
+                    if (nextFile) {
+                      setFile(nextFile)
+                      setPreview(URL.createObjectURL(nextFile))
+                    }
                   }}
                 />
                 <ImagePlus size={19} />
@@ -254,7 +269,7 @@ export default function ListingForm() {
                   {preview ? 'Choose a different image' : 'Upload an image from this device'}
                 </span>
                 <small className="text-[8px] text-subtle">
-                  Accepted formats: JPG, PNG, or WEBP.
+                  Accepted formats: JPG, PNG, or WEBP (max 2.5 MB).
                 </small>
               </label>
               {preview && (
@@ -275,8 +290,9 @@ export default function ListingForm() {
               >
                 Cancel
               </Button>
-              <Button type="submit">
-                <Check size={16} /> {existing ? 'Save changes' : 'Publish listing'}
+              <Button type="submit" disabled={submitting}>
+                <Check size={16} />{' '}
+                {submitting ? 'Saving…' : existing ? 'Save changes' : 'Publish listing'}
               </Button>
             </div>
           </form>
@@ -302,7 +318,9 @@ export default function ListingForm() {
             <CheckCircle2 /> Keep quantity and units clear
           </div>
           <p className="mt-4 text-[9px] leading-[1.5] text-subtle">
-            Listings appear immediately in the marketplace for local buyers.
+            {user?.status === 'approved'
+              ? 'Listings appear immediately in the marketplace for local buyers.'
+              : 'Your seller profile is pending verification. Listings can be published after approval.'}
           </p>
         </aside>
       </div>

@@ -1,46 +1,65 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import { errorMessage } from '../../api.ts'
 import { useApp } from '../../context/useApp.ts'
-import { categories } from '../../data/mockData.ts'
 import Button from '../ui/Button.tsx'
 import { buttonClasses } from '../ui/buttonStyles.ts'
 import { Field, SelectField } from '../ui/FormFields.tsx'
 import SuccessState from '../ui/SuccessState.tsx'
 import DashPageHeader from './DashPageHeader.tsx'
 
+const FALLBACK_CATEGORIES = [
+  'Animal manure',
+  'Poultry waste',
+  'Rice by-products',
+  'Crop residues',
+  'Coconut by-products',
+  'Other agricultural residues',
+]
+
 export default function RequirementForm() {
-  const { user, requests, setRequests } = useApp()
+  const { categories, createRequest } = useApp()
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const categoryOptions = categories.length
+    ? categories.map((item) => item.name)
+    : FALLBACK_CATEGORIES
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const data = new FormData(e.currentTarget)
+    const form = e.currentTarget
+    const data = new FormData(form)
     const material = data.get('material')?.toString().trim() || ''
-    const quantity = data.get('quantity')?.toString().trim() || ''
-    if (!material || !quantity) {
-      setError('Add a material and quantity to continue.')
+    const quantity = Number(data.get('quantity'))
+    const location = data.get('location')?.toString().trim() || ''
+    if (!material || !quantity || quantity <= 0 || !location) {
+      setError('Add a material, quantity, and delivery location to continue.')
       return
     }
-    const price = data.get('price')?.toString() || ''
-    setRequests([
-      {
-        id: `req-${Date.now()}`,
+    const priceValue = data.get('price')?.toString()
+    setSubmitting(true)
+    setError('')
+    try {
+      await createRequest({
         material,
-        category: data.get('category')?.toString() || categories[0],
-        quantity: `${quantity} ${data.get('unit')?.toString() || 'MT'}`,
-        location: data.get('location')?.toString() || '',
-        budget: price ? `Up to ৳${price} / kg` : 'Negotiable',
-        buyer: user?.name || 'Registered Buyer',
-        date: 'Just now',
-        deliveryDate: data.get('date')?.toString(),
-        requirements: data.get('notes')?.toString(),
+        category: data.get('category')?.toString() || categoryOptions[0],
+        quantity,
+        unit: data.get('unit')?.toString() || 'MT',
+        price: priceValue ? Number(priceValue) : null,
+        location,
         condition: data.get('condition')?.toString() || 'Flexible',
-      },
-      ...requests,
-    ])
-    setDone(true)
+        date: data.get('date')?.toString() || '',
+        notes: data.get('notes')?.toString() || '',
+      })
+      setDone(true)
+      form.reset()
+    } catch (err) {
+      setError(errorMessage(err, 'Could not post the requirement.'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -80,7 +99,7 @@ export default function RequirementForm() {
             <SelectField
               label="Material category"
               name="category"
-              options={categories}
+              options={categoryOptions}
               translateCategories
             />
           </div>
@@ -102,6 +121,7 @@ export default function RequirementForm() {
               name="price"
               type="number"
               min={1}
+              step={0.01}
               placeholder="Optional"
             />
             <Field
@@ -122,8 +142,8 @@ export default function RequirementForm() {
             placeholder="Share schedule, collection, or other details"
           />
           <p className="-mt-1 min-h-0 text-[10px] text-danger">{error}</p>
-          <Button type="submit" className="self-start">
-            Post requirement <ArrowRight size={16} />
+          <Button type="submit" className="self-start" disabled={submitting}>
+            {submitting ? 'Posting…' : 'Post requirement'} <ArrowRight size={16} />
           </Button>
           <p className="text-[9px] leading-[1.5] text-subtle">
             Suppliers can view active requirements and contact your business directly.

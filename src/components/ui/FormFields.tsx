@@ -15,9 +15,12 @@ interface FieldProps {
   placeholder?: string
   required?: boolean
   defaultValue?: string | number
+  value?: string | number
+  onChange?: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void
   min?: string | number
   max?: string | number
   step?: string | number
+  autoComplete?: string
   as?: 'input' | 'textarea' | 'select'
   options?: string[]
 }
@@ -29,9 +32,12 @@ export function Field({
   placeholder,
   required = false,
   defaultValue,
+  value,
+  onChange,
   min,
   max,
   step,
+  autoComplete,
   as,
   options,
 }: FieldProps) {
@@ -48,6 +54,8 @@ export function Field({
           placeholder={placeholder}
           required={required}
           defaultValue={defaultValue}
+          value={value}
+          onChange={onChange}
           rows={3}
           className={`${inputBaseClass} min-h-[82px] resize-y leading-[1.5]`}
         />
@@ -57,6 +65,8 @@ export function Field({
             id={id}
             name={name}
             required={required}
+            value={value}
+            onChange={onChange}
             className="h-[39px] w-full appearance-none rounded-[3px] border border-input-border bg-input pr-8 pl-2.5 text-[10px] text-ink-soft outline-none focus:border-eyebrow focus:ring-2 focus:ring-eyebrow/15"
           >
             {options?.map((option) => (
@@ -76,9 +86,12 @@ export function Field({
           placeholder={placeholder}
           required={required}
           defaultValue={defaultValue}
+          value={value}
+          onChange={onChange}
           min={min}
           max={max}
           step={step}
+          autoComplete={autoComplete}
           className={inputBaseClass}
         />
       )}

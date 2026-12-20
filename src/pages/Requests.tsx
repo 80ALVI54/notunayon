@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, CircleHelp, ClipboardList, MapPin, Plus, Search } from 'lucide-react'
 import { useApp } from '../context/useApp.ts'
-import { locations } from '../data/mockData.ts'
+import { LOCATIONS } from '../data/constants.ts'
 import RequestCard from '../components/block/RequestCard.tsx'
 import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
@@ -62,7 +62,7 @@ export default function Requests() {
               className="h-[39px] w-full appearance-none rounded-[3px] border border-input-border bg-input pr-[31px] pl-[30px] text-[10px] text-ink-soft outline-none"
             >
               <option value="">All locations</option>
-              {locations.map((item) => (
+              {LOCATIONS.map((item) => (
                 <option key={item}>{item}</option>
               ))}
             </select>

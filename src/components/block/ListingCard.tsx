@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, Heart, MapPin, Package } from 'lucide-react'
 import { useApp } from '../../context/useApp.ts'
@@ -14,7 +14,8 @@ interface ListingCardProps {
 
 export default function ListingCard({ listing, horizontal = false }: ListingCardProps) {
   const { t } = useTranslation()
-  const { saved, setSaved } = useApp()
+  const navigate = useNavigate()
+  const { saved, toggleSaved, user } = useApp()
   const isSaved = saved.includes(listing.id)
 
   return (
@@ -51,9 +52,11 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
           aria-label={isSaved ? t('common.save') : t('marketplace.save')}
           onClick={(e) => {
             e.preventDefault()
-            setSaved(
-              isSaved ? saved.filter((id) => id !== listing.id) : [...saved, listing.id],
-            )
+            if (!user) {
+              navigate('/login')
+              return
+            }
+            void toggleSaved(listing.id).catch(() => {})
           }}
         >
           <Heart size={17} fill={isSaved ? 'currentColor' : 'none'} />

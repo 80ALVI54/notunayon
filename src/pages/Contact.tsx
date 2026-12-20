@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { api, errorMessage } from '../api.ts'
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react'
 import Button from '../components/ui/Button.tsx'
 import { Field } from '../components/ui/FormFields.tsx'
@@ -9,6 +10,31 @@ export default function Contact() {
   const { t, i18n } = useTranslation()
   const bn = i18n.resolvedLanguage === 'bn'
   const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  async function sendMessage(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    setSubmitting(true)
+    setError('')
+    try {
+      await api('/api/contact', {
+        method: 'POST',
+        body: {
+          name: data.get('name')?.toString() || '',
+          email: data.get('email')?.toString() || '',
+          subject: data.get('subject')?.toString() || '',
+          message: data.get('message')?.toString() || '',
+        },
+      })
+      setSent(true)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not send your message. Please try again.'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <main className="min-h-[65vh] bg-canvas pt-[54px] pb-[85px] max-md:pt-[38px] max-md:pb-[60px]">
@@ -102,13 +128,7 @@ export default function Contact() {
               }
             />
           ) : (
-            <form
-              className="flex flex-col gap-[13px]"
-              onSubmit={(e) => {
-                e.preventDefault()
-                setSent(true)
-              }}
-            >
+            <form className="flex flex-col gap-[13px]" onSubmit={sendMessage}>
               <h2 className="m-0 font-serif text-[22px] font-medium tracking-[-0.035em] text-ink">
                 {bn ? 'আমাদের কাছে লিখুন' : 'Send us a message'}
               </h2>
@@ -152,8 +172,10 @@ export default function Contact() {
                   bn ? 'আপনার প্রয়োজন সংক্ষেপে লিখুন' : 'Tell us a little about what you need'
                 }
               />
-              <Button type="submit" className="self-start">
-                {bn ? 'বার্তা পাঠান' : 'Send message'} <ArrowRight size={17} />
+              <p className="-mt-1 min-h-0 text-[10px] text-danger">{error}</p>
+              <Button type="submit" className="self-start" disabled={submitting}>
+                {submitting ? (bn ? 'পাঠানো হচ্ছে…' : 'Sending…') : bn ? 'বার্তা পাঠান' : 'Send message'}{' '}
+                <ArrowRight size={17} />
               </Button>
             </form>
           )}

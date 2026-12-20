@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
+import { api, errorMessage } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
-import type { DemoUser } from '../types/index.ts'
+import { dashboardPathFor } from '../data/constants.ts'
 import AuthLayout from '../components/block/AuthLayout.tsx'
 import Button from '../components/ui/Button.tsx'
 import { Field, PasswordField } from '../components/ui/FormFields.tsx'
@@ -11,27 +12,51 @@ import SuccessState from '../components/ui/SuccessState.tsx'
 
 export default function Login() {
   const { t } = useTranslation()
-  const { setUser } = useApp()
+  const { user, login, loading } = useApp()
   const navigate = useNavigate()
+  const [identity, setIdentity] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [forgot, setForgot] = useState(false)
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  if (!loading && user && !forgot) {
+    return <Navigate to={dashboardPathFor(user.role)} replace />
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    const identity = data.get('identity')?.toString() || ''
+    const identifier = (data.get('identity')?.toString() || identity).trim()
     const password = data.get('password')?.toString() || ''
-    if (!identity || !password) {
+    if (!identifier || !password) {
       setError('Enter your email or phone and password.')
       return
     }
-    const account: DemoUser = {
-      name: identity.split('@')[0] || 'Marketplace User',
-      type: 'buyer',
+    setSubmitting(true)
+    setError('')
+    try {
+      const account = await login(identifier, password)
+      navigate(dashboardPathFor(account.role))
+    } catch (err) {
+      setError(errorMessage(err, 'Could not log in. Try again.'))
+    } finally {
+      setSubmitting(false)
     }
-    localStorage.setItem('notunayon-demo-user', JSON.stringify(account))
-    setUser(account)
-    navigate('/buyer-dashboard')
+  }
+
+  async function requestReset() {
+    const email = identity.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter your registered email address, then select Forgot password.')
+      return
+    }
+    try {
+      await api('/api/auth/forgot-password', { method: 'POST', body: { email } })
+      setError('')
+      setForgot(true)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not send the reset request.'))
+    }
   }
 
   return (
@@ -57,6 +82,9 @@ export default function Login() {
             label={t('auth.emailOrPhone')}
             name="identity"
             placeholder="you@example.com or +880 1XXX..."
+            value={identity}
+            onChange={(e) => setIdentity(e.target.value)}
+            autoComplete="username"
             required
           />
           <PasswordField />
@@ -68,14 +96,14 @@ export default function Login() {
             <button
               type="button"
               className="inline-flex items-center gap-[7px] border-0 bg-transparent p-0 text-[12px] font-[680] text-link hover:text-link-hover"
-              onClick={() => setForgot(true)}
+              onClick={requestReset}
             >
               {t('auth.forgot')}
             </button>
           </div>
           <p className="-mt-1 min-h-0 text-[10px] text-danger">{error}</p>
-          <Button type="submit">
-            {t('common.login')} <ArrowRight size={16} />
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Logging in…' : t('common.login')} <ArrowRight size={16} />
           </Button>
           <p className="mt-0.5 mb-0 text-center text-[10px] text-muted">
             {t('auth.newHere')}{' '}
