@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import {
   ArrowRight,
@@ -9,8 +10,10 @@ import {
   Search,
   ShoppingBag,
 } from 'lucide-react'
+import { api } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
-import { calculateDemoMatches } from '../utils/matching.ts'
+import { calculateMatches, profileFromRequest } from '../utils/matching.ts'
+import type { BuyerRequest } from '../types/index.ts'
 import AnalyticsView from '../components/dashboard/AnalyticsView.tsx'
 import DashboardLayout from '../components/dashboard/DashboardLayout.tsx'
 import DashPageHeader from '../components/dashboard/DashPageHeader.tsx'
@@ -26,7 +29,28 @@ import StatCard from '../components/ui/StatCard.tsx'
 
 function BuyerOverview() {
   const { offers, saved, listings, orders } = useApp()
-  const recommendations = calculateDemoMatches(listings).slice(0, 3)
+  const [request, setRequest] = useState<BuyerRequest | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    api<{ items: BuyerRequest[] }>('/api/requests/mine')
+      .then((data) => {
+        if (active) setRequest(data.items.find((item) => item.status === 'open') ?? null)
+      })
+      .catch(() => {
+        if (active) setRequest(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const profile = request ? profileFromRequest(request) : null
+  const recommendations = profile ? calculateMatches(listings, profile).slice(0, 3) : []
 
   return (
     <>
@@ -80,7 +104,9 @@ function BuyerOverview() {
                 Suggested materials
               </h2>
               <p className="m-0 text-[9px] leading-[1.7] text-muted">
-                Explore active listings across the marketplace.
+                {request
+                  ? `Matches for your open request: ${request.material}.`
+                  : 'Post a requirement to see supplier matches.'}
               </p>
             </div>
             <Link
@@ -91,9 +117,17 @@ function BuyerOverview() {
             </Link>
           </div>
           <div className="grid">
-            {recommendations.map((match) => (
-              <RecommendationRow key={match.listing.id} match={match} />
-            ))}
+            {loading ? (
+              <p className="m-0 text-[9px] text-muted">Loading…</p>
+            ) : recommendations.length === 0 ? (
+              <p className="m-0 text-[9px] leading-[1.7] text-muted">
+                {request
+                  ? 'No active listing matches your open request yet.'
+                  : 'No open requirement yet. Post one to get ranked supplier matches.'}
+              </p>
+            ) : (
+              recommendations.map((match) => <RecommendationRow key={match.listing.id} match={match} />)
+            )}
           </div>
         </div>
         <div className="min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">

@@ -55,6 +55,8 @@ export default function DashboardLayout({
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unread, setUnread] = useState(0)
   const [showNotifications, setShowNotifications] = useState(false)
+  const [verifyNotice, setVerifyNotice] = useState('')
+  const [verifyDevLink, setVerifyDevLink] = useState('')
 
   useEffect(() => {
     if (!user) return
@@ -121,6 +123,23 @@ export default function DashboardLayout({
   async function handleLogout() {
     await logout()
     navigate('/login')
+  }
+
+  async function resendVerification() {
+    if (!user) return
+    setVerifyNotice('')
+    setVerifyDevLink('')
+    try {
+      const res = await api<{ message: string; devTokens?: Array<{ token: string }> }>(
+        '/api/auth/resend-verification',
+        { method: 'POST', body: {} },
+      )
+      setVerifyNotice(res.message || 'If that account needs verification, a new link has been sent.')
+      const devToken = res.devTokens?.[0]?.token
+      if (devToken) setVerifyDevLink(`/verify-email?token=${encodeURIComponent(devToken)}`)
+    } catch {
+      setVerifyNotice('Could not send the verification email. Try again later.')
+    }
   }
 
   async function markAllRead() {
@@ -322,6 +341,29 @@ export default function DashboardLayout({
           </div>
         </header>
         <main className="mx-auto max-w-[1420px] bg-canvas px-7 pt-[25px] pb-[55px] max-[1000px]:px-5 max-md:px-[13px] max-md:pt-4 max-md:pb-[38px]">
+          {user && !user.email_verified && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-line bg-surface-warm px-3 py-2 text-[10px] text-pending">
+              <span>
+                Your email is not verified yet. Verify it to keep your account safe.
+                {verifyNotice && <> {verifyNotice}</>}
+                {verifyDevLink && (
+                  <>
+                    {' '}
+                    <Link to={verifyDevLink} className="font-[680] text-link">
+                      Open verification link (development only)
+                    </Link>
+                  </>
+                )}
+              </span>
+              <button
+                type="button"
+                className="border-0 bg-transparent p-0 text-[10px] font-[680] text-link"
+                onClick={() => void resendVerification()}
+              >
+                Resend verification email
+              </button>
+            </div>
+          )}
           {children}
         </main>
       </div>

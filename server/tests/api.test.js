@@ -7,6 +7,7 @@ import { config } from '../config.js'
 import { openDatabase } from '../db.js'
 import { createServer } from '../index.js'
 import { seedDatabase } from '../seed.js'
+import { seedDemoData } from './fixtures/demo-data.js'
 import { resetRateLimits } from '../auth.js'
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'notunayon-test-'))
@@ -75,13 +76,12 @@ before(async () => {
   resetRateLimits()
   db = openDatabase(dbPath)
   seedDatabase(db, {
-    demo: true,
-    demoPassword: DEMO_PASSWORD,
     adminEmail: 'admin@test.local',
     adminPassword: 'AdminPass123',
     adminName: 'Test Admin',
     quiet: true,
   })
+  seedDemoData(db, { demoPassword: DEMO_PASSWORD })
   server = createServer({ db, runtimeConfig, serveStatic: false })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
@@ -820,7 +820,7 @@ describe('database persistence', () => {
     const orders = reopened.prepare('SELECT COUNT(*) AS count FROM orders').get()
     assert.ok(orders.count >= 6)
     const migrations = reopened.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get()
-    assert.equal(migrations.count, 1)
+    assert.equal(migrations.count, 2)
     reopened.close()
 
     // Restore a server so after() can close cleanly.

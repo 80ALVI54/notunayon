@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { nowIso, transaction } from '../db.js'
 import { requireAuth, requireRole } from '../auth.js'
 import { badRequest, conflict, forbidden, notFound } from '../errors.js'
-import { parsePagination, requireEnum, requireId, requireNumber } from '../validate.js'
+import { parsePagination, requireEmail, requireEnum, requireId, requireNumber, requirePhone, requireString } from '../validate.js'
 import {
   ORDER_SELECT,
   formatDate,
@@ -130,28 +130,33 @@ export function registerOrderRoutes(router) {
     const { db, params, body } = ctx
     const id = Number(params.id)
     if (!Number.isInteger(id) || id <= 0) throw badRequest('Order id is not valid.')
-    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id)
-    if (!order) throw notFound('Order not found.')
     const next = requireEnum(body.status, 'Status', ['Confirmed', 'In progress', 'Completed', 'Cancelled'])
-    if (user.role !== 'admin' && user.id !== order.buyer_id && user.id !== order.seller_id) {
-      throw forbidden('You cannot change this order.')
-    }
-    if (!canTransition(order, user, next)) {
-      throw conflict(`Cannot change an order from ${order.status} to ${next}.`)
-    }
-    transaction(db, () => {
+    // Read and update inside one write transaction so a double submit cannot restore stock twice.
+    const order = transaction(db, () => {
+      const current = db.prepare('SELECT * FROM orders WHERE id = ?').get(id)
+      if (!current) throw notFound('Order not found.')
+      if (user.role !== 'admin' && user.id !== current.buyer_id && user.id !== current.seller_id) {
+        throw forbidden('You cannot change this order.')
+      }
+      if (!canTransition(current, user, next)) {
+        throw conflict(`Cannot change an order from ${current.status} to ${next}.`)
+      }
       const now = nowIso()
-      db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?').run(next, now, id)
+      const updated = db
+        .prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ? AND status = ?')
+        .run(next, now, id, current.status)
+      if (Number(updated.changes) === 0) throw conflict('This order changed. Reload and try again.')
       if (next === 'Cancelled') {
         db.prepare('UPDATE listings SET quantity_kg = quantity_kg + ?, updated_at = ? WHERE id = ?').run(
-          order.quantity_kg,
+          current.quantity_kg,
           now,
-          order.listing_id,
+          current.listing_id,
         )
         db.prepare(
           "UPDATE listings SET status = 'active', paused = 0 WHERE id = ? AND status = 'paused'",
-        ).run(order.listing_id)
+        ).run(current.listing_id)
       }
+      return current
     })
     const other = user.id === order.buyer_id ? order.seller_id : order.buyer_id
     notify(db, other, 'order_status', `Order ${order.order_no} is now ${next}`, `${order.material} · ${order.order_no}`, '/')
@@ -215,9 +220,7 @@ export function registerSocialRoutes(router) {
   router.post('/api/messages', (ctx) => {
     const user = requireAuth(ctx)
     const { db, body } = ctx
-    const text = String(body.body ?? body.message ?? '').trim()
-    if (!text) throw badRequest('Message is required.', { field: 'body' })
-    if (text.length > 4000) throw badRequest('Message is too long.', { field: 'body' })
+    const text = requireString(body.body ?? body.message, 'Message', { max: 4000 })
     let recipientId = body.recipient_id !== undefined ? Number(body.recipient_id) : null
     let listingId = body.listing_id ? requireId(body.listing_id, 'listing_id') : null
     if (listingId) {
@@ -225,10 +228,10 @@ export function registerSocialRoutes(router) {
       if (!listing) throw notFound('Listing not found.')
       if (!recipientId) recipientId = listing.seller_id
     }
-    if (!recipientId || !Number.isInteger(recipientId)) throw badRequest('A recipient is required.')
+    if (!recipientId || !Number.isInteger(recipientId) || recipientId <= 0) throw badRequest('A recipient is required.')
     if (recipientId === user.id) throw badRequest('You cannot message yourself.')
-    const recipient = db.prepare('SELECT id, name FROM users WHERE id = ?').get(recipientId)
-    if (!recipient) throw notFound('Recipient not found.')
+    const recipient = db.prepare('SELECT id, name, status FROM users WHERE id = ?').get(recipientId)
+    if (!recipient || ['suspended', 'rejected'].includes(recipient.status)) throw notFound('Recipient not found.')
     const now = nowIso()
     const info = db
       .prepare('INSERT INTO messages (sender_id, recipient_id, listing_id, body, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -246,7 +249,7 @@ export function registerSocialRoutes(router) {
         },
       },
     }
-  })
+  }, { userRateLimit: { limit: 60, windowMs: 10 * 60 * 1000 } })
 
   router.get('/api/messages/unread-count', (ctx) => {
     const user = requireAuth(ctx)
@@ -318,7 +321,11 @@ export function registerSocialRoutes(router) {
       fs.writeFileSync(`${config.uploadsDir}/${name}`, buffer)
       return { status: 201, body: { url: `/uploads/${name}`, bytes: buffer.length } }
     },
-    { maxBody: 4 * 1024 * 1024, rateLimit: { limit: 60, windowMs: 60 * 60 * 1000 } },
+    {
+      maxBody: 4 * 1024 * 1024,
+      rateLimit: { limit: 60, windowMs: 60 * 60 * 1000 },
+      userRateLimit: { limit: 30, windowMs: 60 * 60 * 1000 },
+    },
   )
 
   // ---------- Contact / sourcing enquiries ----------
@@ -326,52 +333,42 @@ export function registerSocialRoutes(router) {
     '/api/contact',
     (ctx) => {
       const { db, body } = ctx
-      const name = String(body.name || '').trim()
-      const email = String(body.email || '').trim()
-      const message = String(body.message || '').trim()
-      if (!name || name.length > 160) throw badRequest('Your name is required.', { field: 'name' })
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw badRequest('Enter a valid email address.', { field: 'email' })
-      if (message.length < 2 || message.length > 5000) throw badRequest('Enter a message.', { field: 'message' })
-      const subject = String(body.subject || 'General enquiry').slice(0, 200)
+      const name = requireString(body.name, 'Your name', { max: 160, multiline: false })
+      const email = requireEmail(body.email)
+      const message = requireString(body.message, 'Message', { min: 2, max: 5000 })
+      const subject = requireString(body.subject, 'Subject', { optional: true, max: 200, multiline: false }) || 'General enquiry'
       db.prepare(
         'INSERT INTO contact_messages (kind, name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       ).run('contact', name, email, subject, message, nowIso())
       return { status: 201, body: { message: 'Message received. Our team will follow up shortly.' } }
     },
-    { rateLimit: { limit: 30, windowMs: 60 * 60 * 1000 } },
+    { rateLimit: { limit: 20, windowMs: 60 * 60 * 1000 } },
   )
 
   router.post(
     '/api/enquiries',
     (ctx) => {
       const { db, body } = ctx
-      const fields = ['name', 'company', 'email', 'phone', 'location', 'material', 'quantity']
-      for (const field of fields) {
-        if (!String(body[field] || '').trim()) throw badRequest(`${field} is required.`, { field })
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(body.email))) throw badRequest('Enter a valid email address.', { field: 'email' })
+      const name = requireString(body.name, 'Name', { max: 160, multiline: false })
+      const email = requireEmail(body.email)
+      const phone = requirePhone(body.phone)
+      const company = requireString(body.company, 'Company', { max: 160, multiline: false })
+      const location = requireString(body.location, 'Location', { max: 160, multiline: false })
+      const material = requireString(body.material, 'Material', { max: 160, multiline: false })
+      const quantity = requireString(body.quantity, 'Quantity', { max: 80, multiline: false })
+      const service = requireString(body.service, 'Service', { optional: true, max: 120, multiline: false }) || 'Supplier discovery'
+      const notes = requireString(body.notes, 'Notes', { optional: true, max: 3000 })
       db.prepare(
         `INSERT INTO contact_messages (kind, name, email, phone, company, location, material, quantity, service, notes, created_at)
          VALUES ('sourcing', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(
-        String(body.name).slice(0, 160),
-        String(body.email).slice(0, 254),
-        String(body.phone).slice(0, 60),
-        String(body.company).slice(0, 160),
-        String(body.location).slice(0, 160),
-        String(body.material).slice(0, 160),
-        String(body.quantity).slice(0, 80),
-        String(body.service || 'Supplier discovery').slice(0, 120),
-        String(body.notes || '').slice(0, 3000),
-        nowIso(),
-      )
+      ).run(name, email, phone, company, location, material, quantity, service, notes, nowIso())
       const admins = db.prepare("SELECT id FROM users WHERE role = 'admin'").all()
       for (const admin of admins) {
-        notify(db, admin.id, 'enquiry', 'New sourcing enquiry', `${body.company} needs ${body.material}.`, '/admin/reports')
+        notify(db, admin.id, 'enquiry', 'New sourcing enquiry', `${company} needs ${material}.`, '/admin/reports')
       }
       return { status: 201, body: { message: 'Sourcing request submitted.' } }
     },
-    { rateLimit: { limit: 30, windowMs: 60 * 60 * 1000 } },
+    { rateLimit: { limit: 20, windowMs: 60 * 60 * 1000 } },
   )
 
   // ---------- Analytics ----------

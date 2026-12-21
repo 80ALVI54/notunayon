@@ -943,6 +943,7 @@ function AdminSettings() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [logs, setLogs] = useState<Array<{ id: number; admin_name?: string; action: string; entity_type: string; entity_id: string; details: string; created_at: string }>>([])
+  const [securityEvents, setSecurityEvents] = useState<Array<{ id: number; type: string; severity: string; email: string; ip: string; method: string; path: string; details: string; created_at: string }>>([])
 
   useEffect(() => {
     api<{ require_seller_verification: boolean }>('/api/admin/settings')
@@ -950,6 +951,9 @@ function AdminSettings() {
       .catch((err) => setError(errorMessage(err, 'Could not load settings.')))
     api<{ items: typeof logs }>('/api/admin/audit-logs')
       .then((data) => setLogs(data.items.slice(0, 12)))
+      .catch(() => {})
+    api<{ items: typeof securityEvents }>('/api/admin/security-events?pageSize=12')
+      .then((data) => setSecurityEvents(data.items))
       .catch(() => {})
   }, [])
 
@@ -1017,6 +1021,34 @@ function AdminSettings() {
                 {log.details ? ` · ${log.details}` : ''}
                 <small className="mt-0.5 block text-[8px] text-subtle">
                   {log.admin_name || 'Admin'} · {new Date(log.created_at).toLocaleString()}
+                </small>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="mt-4 max-w-[720px] min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">
+        <h3 className="m-0 mb-2.5 text-[12px] font-semibold tracking-[-0.03em] text-ink">
+          Security log
+        </h3>
+        <p className="m-0 mb-2.5 text-[9px] leading-[1.7] text-muted">
+          Recent sign-in, rate limit and request events. Passwords and tokens are never logged.
+        </p>
+        {securityEvents.length === 0 ? (
+          <p className="m-0 text-[9px] text-muted">No security events recorded yet.</p>
+        ) : (
+          <div className="grid gap-1.5">
+            {securityEvents.map((event) => (
+              <div key={event.id} className="border-b border-line-soft pb-1.5 text-[9px] text-muted last:border-b-0">
+                <b className={event.severity === 'critical' ? 'text-danger' : event.severity === 'warning' ? 'text-pending' : 'text-ink-soft'}>
+                  {event.type}
+                </b>{' '}
+                · {event.method} {event.path}
+                {event.email ? ` · ${event.email}` : ''}
+                {event.ip ? ` · ${event.ip}` : ''}
+                {event.details ? ` · ${event.details}` : ''}
+                <small className="mt-0.5 block text-[8px] text-subtle">
+                  {new Date(event.created_at).toLocaleString()}
                 </small>
               </div>
             ))}

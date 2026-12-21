@@ -17,6 +17,8 @@ import Logistics from './pages/Logistics.tsx'
 import Marketplace from './pages/Marketplace.tsx'
 import NotFound from './pages/NotFound.tsx'
 import Register from './pages/Register.tsx'
+import ResetPassword from './pages/ResetPassword.tsx'
+import VerifyEmail from './pages/VerifyEmail.tsx'
 import Requests from './pages/Requests.tsx'
 import SellerDashboard from './pages/SellerDashboard.tsx'
 import './index.css'
@@ -48,6 +50,8 @@ function AppRoutes() {
       <Route path="/logistics" element={<PublicLayout><Logistics /></PublicLayout>} />
       <Route path="/login" element={<PublicLayout><Login /></PublicLayout>} />
       <Route path="/register" element={<PublicLayout><Register /></PublicLayout>} />
+      <Route path="/verify-email" element={<PublicLayout><VerifyEmail /></PublicLayout>} />
+      <Route path="/reset-password" element={<PublicLayout><ResetPassword /></PublicLayout>} />
       <Route
         path="/seller-dashboard/*"
         element={

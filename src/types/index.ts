@@ -69,6 +69,7 @@ export interface BuyerRequest {
   quantity: string
   location: string
   budget: string
+  target_price?: number | null
   buyer: string
   buyer_id?: number
   date: string
@@ -131,7 +132,7 @@ export interface SeedUser {
 
 export interface MatchResult {
   listing: Listing
-  distance: string
+  proximity: string
   score: number
   reasons: string[]
 }

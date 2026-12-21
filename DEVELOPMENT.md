@@ -35,20 +35,16 @@ No separate database server is needed. The database is a SQLite file.
    cp .env.example .env
    ```
 
-   Edit `.env` and set `ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD`. The server loads `.env` automatically.
+   Edit `.env` and set `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The server loads `.env` automatically.
 
-4. **Create the database and demo data**
+4. **Create the database and admin account**
 
    ```bash
    npm run db:migrate
    npm run db:seed
    ```
 
-   `db:seed` prints the demo accounts (if `SEED_DEMO_PASSWORD` is set, all demo accounts use that password):
-   - Admin: `admin@notunayon.com` (or `ADMIN_EMAIL` from `.env`) with `ADMIN_PASSWORD`
-   - Buyer: `mrittika@demo.notunayon.com`
-   - Seller: `barendra-rice@demo.notunayon.com`
-   - All 6 demo buyers and 14 demo sellers use `SEED_DEMO_PASSWORD` (or a random password printed by the seed script).
+   `db:seed` creates the default categories, the seller-verification setting, and one admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. It creates no demo users, listings, orders, offers, or messages. All marketplace content comes from real registrations and listings.
 
 5. **Start development**
 
@@ -78,9 +74,9 @@ No separate database server is needed. The database is a SQLite file.
 | `npm run typecheck` | `tsc --noEmit` | Type checks without emitting files. |
 | `npm run preview` | `vite preview` | Serves the production frontend build locally (API must run separately). |
 | `npm run db:migrate` | `node server/migrate.js` | Applies pending SQL migrations from `server/migrations/`. |
-| `npm run db:seed` | `node server/seed.js` | Creates categories, the admin bootstrap account, and development demo data. |
-| `npm run db:seed:prod` | `node server/seed.js --prod` | Creates only categories, settings, and the admin account (no demo marketplace data). Requires `ADMIN_PASSWORD`. |
+| `npm run db:seed` | `node server/seed.js` | Creates categories, settings, and the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. No demo data. |
 | `npm run admin:create` | `node server/create-admin.js` | Creates or updates an admin account from `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`. |
+| `npm run backup` | `node scripts/backup.js` | Writes a consistent SQLite snapshot and keeps the newest `BACKUP_KEEP` copies. |
 
 ---
 
@@ -96,12 +92,18 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `APP_ORIGIN` | empty | Public website origin, for example `https://notunayon.com`. Used by the same-origin check. |
 | `DATABASE_PATH` | `server/data/notunayon.db` | SQLite database file path. Use a persistent disk in production. |
 | `UPLOADS_DIR` | `server/uploads` | Uploaded listing image folder. Use a persistent disk in production. |
+| `LOG_DIR` | `server/data/logs` | Folder for `security.log` JSON lines. |
 | `SESSION_TTL_DAYS` | `7` | Login session lifetime in days. |
+| `SESSION_IDLE_HOURS` | `48` | Session ends after this many hours without activity. `0` disables the idle check. |
 | `COOKIE_SECURE` | `true` in production | Set `true` when served over HTTPS. |
 | `COOKIE_SAMESITE` | empty | Optional cookie policy: `Lax`, `None`, or `Strict`. Empty uses `Lax`, except hosted dev preview hosts use `None; Secure`. |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` in production | Blocks login until the email address is verified. |
+| `TRUST_PROXY` | `true` | Read the client IP from `X-Forwarded-For`. Set `false` if the server is directly exposed. |
+| `FORCE_HTTPS` | `true` in production | Redirect HTTP requests to HTTPS when the proxy sends `X-Forwarded-Proto: http`. |
+| `UPLOAD_MAX_PER_HOUR` | `30` | Informational limit value; upload routes allow 30 per hour per user. |
+| `BACKUP_DIR` / `BACKUP_KEEP` | `server/data/backups` / `14` | Output folder and number of backup copies kept by `npm run backup`. |
 | `EXPOSE_AUTH_TOKENS` | `true` outside production | Returns verification/reset tokens in API responses in development. Keep off in production. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | Admin bootstrap account created by seed/admin scripts. |
-| `SEED_DEMO_PASSWORD` | random | Password for all demo accounts created by `db:seed`. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | — | Admin bootstrap account created by seed/admin scripts. Required when no admin exists yet. |
 | `REQUIRE_SELLER_VERIFICATION` | `true` | Initial value of the admin setting that blocks unapproved sellers from publishing. |
 | `VITE_API_TARGET` | `http://localhost:4000` | API target for the Vite dev proxy. |
 
@@ -155,7 +157,7 @@ The backend needs a **long-running Node process and a persistent disk** for the 
 
 ### Option A: Any Node host / VPS (recommended)
 
-1. Set environment variables (see `.env.example`), with `NODE_ENV=production`, `APP_ORIGIN=https://your-domain`, `COOKIE_SECURE=true`, and `DATABASE_PATH` / `UPLOADS_DIR` on a persistent disk.
+1. Set environment variables (see `.env.example`), with `NODE_ENV=production`, `APP_ORIGIN=https://your-domain`, `COOKIE_SECURE=true`, `FORCE_HTTPS=true`, and `DATABASE_PATH` / `UPLOADS_DIR` / `LOG_DIR` on a persistent disk.
 2. Install dependencies and build the frontend:
    ```bash
    npm ci
@@ -164,14 +166,15 @@ The backend needs a **long-running Node process and a persistent disk** for the 
 3. Create schema and the admin account:
    ```bash
    npm run db:migrate
-   npm run db:seed:prod
+   npm run db:seed
    ```
    (Or run `ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run admin:create` at any time.)
 4. Start the server with a process manager such as systemd or PM2:
    ```bash
    NODE_ENV=production npm start
    ```
-5. Put the server behind an HTTPS reverse proxy (Nginx, Caddy, Cloudflare Tunnel). Proxy `/` to `http://127.0.0.1:4000`. Uploaded images are served from `/uploads/...` by the same process.
+5. Put the server behind an HTTPS reverse proxy (Nginx, Caddy, Cloudflare Tunnel). Proxy `/` to `http://127.0.0.1:4000` and set `HOST=127.0.0.1` so the Node port is not exposed directly. Uploaded images are served from `/uploads/...` by the same process. Read [SECURITY.md](./SECURITY.md) before going live.
+6. Schedule backups: `BACKUP_DIR=/var/backups/notunayon npm run backup` (daily, stored off the server). Keep `LOG_DIR` private and monitor `security_events` in Admin → Settings.
 
 Example Nginx location:
 
@@ -198,7 +201,7 @@ docker run -d --name notunayon -p 4000:4000 \
   -e ADMIN_EMAIL=admin@your-domain \
   -e ADMIN_PASSWORD='a-long-password-123' \
   notunayon
-docker exec notunayon node server/seed.js --prod
+docker exec notunayon node server/seed.js
 ```
 
 Then point your HTTPS proxy at port 4000.
@@ -213,9 +216,9 @@ For cross-domain cookies between the frontend and API, run both on the same site
 
 ### Administrator account setup
 
-- Development/demo: `npm run db:seed` creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (or generates and prints one if `ADMIN_PASSWORD` is not set).
-- Production: set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, and run `npm run db:seed:prod` (or `npm run admin:create`). No production credentials are hardcoded in the repository. `db:seed:prod` refuses to run without `ADMIN_PASSWORD`.
-- Password reset/verification emails: no email provider is configured. In production, reset/verification tokens are written to the server log so an operator can deliver the link. Add an email provider if users must self-serve password resets.
+- Development and production: set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, and run `npm run db:seed` (or `npm run admin:create`). No credentials are hardcoded in the repository. `db:seed` refuses to create the admin without a valid `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD`.
+- Password reset/verification emails: no email provider is configured. Live reset and verification tokens are never written to production logs. Add an email provider (for example a free-tier transactional email service) to deliver these links. Until then, keep `REQUIRE_EMAIL_VERIFICATION=false` only if you accept unverified accounts, and create accounts with `npm run admin:create` / `db:seed`.
+- Continuous integration: `.github/workflows/ci.yml` runs lint, typecheck, tests and build on each push and pull request to `main` (free on public repositories).
 
 ---
 
@@ -239,7 +242,7 @@ notunayon/
 │   ├── index.js            # HTTP server + static frontend/uploads serving
 │   ├── migrate.js          # Migration CLI
 │   ├── router.js           # Small JSON router with auth/rate-limit support
-│   ├── seed.js             # Schema + demo/production seed
+│   ├── seed.js             # Categories + admin bootstrap seed (no demo data)
 │   ├── utils.js            # Mappers, formatting, unit conversion, smart search
 │   └── validate.js         # Input validation helpers
 ├── src/
@@ -274,5 +277,5 @@ notunayon/
 
 - **No payment gateway is integrated.** Buyers and sellers agree on payment and pickup directly. Orders record quantities, unit prices, totals, and status only.
 - **Email delivery is not configured.** Verification and password reset tokens are printed to the server log (and returned as `devTokens` outside production).
-- **Demo data** created by `npm run db:seed` is for local/demo use only. Use `npm run db:seed:prod` in production.
+- **No demo data:** `npm run db:seed` creates categories, settings, and one admin account only. Integration tests use a separate test-only fixture under `server/tests/fixtures/`, which the app never loads.
 - **Frontend API target:** the frontend calls same-origin `/api/...` and `/uploads/...`. In development Vite proxies them to port 4000; in production the Node server serves both the API and the built frontend.

@@ -163,6 +163,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [loadAccountData],
   )
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await api<{ user: User | null }>('/api/auth/me')
+      setUser(res.user)
+      await loadAccountData(res.user)
+    } catch {
+      // keep current state when the refresh fails
+    }
+  }, [loadAccountData])
+
   const logout = useCallback(async () => {
     try {
       await api('/api/auth/logout', { method: 'POST', body: {} })
@@ -317,6 +327,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      refreshUser,
       updateProfile,
       toggleSaved,
       submitOffer,
@@ -349,6 +360,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      refreshUser,
       updateProfile,
       toggleSaved,
       submitOffer,

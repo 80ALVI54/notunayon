@@ -96,7 +96,7 @@ Notunayon includes a production-ready backend in the `server/` folder alongside 
 - **Marketplace:** listings CRUD, categories, search/filter/sort/pagination, image uploads, saved listings, and buyer requests.
 - **Offers and orders:** buyers send offers; sellers accept, reject, or counter; accepted offers create orders with real inventory tracking and cancellation restoration.
 - **Administration:** seller verification, user suspension, listing moderation, category management, reports, real statistics, audit logs, and platform settings.
-- **Persistence:** SQLite database with versioned migrations, demo seed data, and integration tests.
+- **Persistence:** SQLite database with versioned migrations and integration tests.
 
 See [API.md](./API.md) for endpoints, [BACKEND.md](./BACKEND.md) for architecture and schema, and [DEVELOPMENT.md](./DEVELOPMENT.md) for setup, testing, and production deployment.
 

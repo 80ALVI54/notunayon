@@ -6,7 +6,7 @@ Notunayon's backend is a Node.js HTTP API with a SQLite database. It serves the 
 - **API router:** `server/router.js`, `server/app.js`
 - **Routes:** `server/routes/auth.routes.js`, `market.routes.js`, `orders.routes.js`, `admin.routes.js`
 - **Database:** `server/db.js`, schema in `server/migrations/001_init.sql`
-- **Seed data:** `server/seed.js` (development demo data + categories + admin bootstrap)
+- **Seed data:** `server/seed.js` (categories + settings + admin bootstrap; no demo marketplace data)
 - **Admin bootstrap:** `server/create-admin.js`
 - **Tests:** `server/tests/api.test.js` (Node test runner, real HTTP + temporary SQLite database)
 - **Endpoint reference:** [API.md](./API.md)
@@ -79,4 +79,4 @@ Foreign keys are enforced (`PRAGMA foreign_keys = ON`), WAL mode is enabled, and
 
 See [.env.example](./.env.example). The server automatically loads a `.env` file from the project root when present.
 
-Key variables: `NODE_ENV`, `PORT`, `HOST`, `APP_ORIGIN`, `DATABASE_PATH`, `UPLOADS_DIR`, `SESSION_TTL_DAYS`, `COOKIE_SECURE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`, `REQUIRE_SELLER_VERIFICATION`.
+Key variables: `NODE_ENV`, `PORT`, `HOST`, `APP_ORIGIN`, `DATABASE_PATH`, `UPLOADS_DIR`, `SESSION_TTL_DAYS`, `COOKIE_SECURE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `REQUIRE_EMAIL_VERIFICATION`, `REQUIRE_SELLER_VERIFICATION`.

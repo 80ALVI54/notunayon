@@ -15,7 +15,7 @@
     "test": "node --test server/tests/*.test.js",
     "db:migrate": "node server/migrate.js",
     "db:seed": "node server/seed.js",
-    "db:seed:prod": "node server/seed.js --prod",
+    "backup": "node scripts/backup.js",
     "admin:create": "node server/create-admin.js"
   },
   "dependencies": {

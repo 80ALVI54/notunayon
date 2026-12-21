@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -16,6 +16,7 @@ import {
   Truck,
   Wheat,
 } from 'lucide-react'
+import { api } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
 import { marketplaceLabel } from '../utils/marketplace.ts'
 import EnquiryForm from '../components/block/EnquiryForm.tsx'
@@ -27,10 +28,37 @@ import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import ImageWithLoader from '../components/ui/ImageWithLoader.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
 
+interface PublicStats {
+  activeListings: number
+  verifiedProducers: number
+  registeredBuyers: number
+  materialsExchangedKg: number
+}
+
+function formatExchanged(kg: number): string {
+  if (kg >= 1000) return `${(kg / 1000).toFixed(1).replace(/\.0$/, '')} MT`
+  return `${Math.round(kg)} kg`
+}
+
 export default function Home() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { listings } = useApp()
+  const [stats, setStats] = useState<PublicStats | null>(null)
+
+  useEffect(() => {
+    let active = true
+    api<PublicStats>('/api/stats')
+      .then((data) => {
+        if (active) setStats(data)
+      })
+      .catch(() => {
+        // Keep the placeholders if the stats call fails.
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const examples =
     i18n.resolvedLanguage === 'bn'
@@ -431,10 +459,10 @@ export default function Home() {
           </div>
           <div className="mt-[35px] grid grid-cols-4 border-y border-line max-md:grid-cols-2">
             {[
-              [String(listings.filter((item) => !item.paused).length), 'Active listings'],
-              ['2.4 MT', 'Materials exchanged'],
-              ['8', 'Verified producers'],
-              ['12', 'Registered buyers'],
+              [stats ? String(stats.activeListings) : '…', 'Active listings'],
+              [stats ? formatExchanged(stats.materialsExchangedKg) : '…', 'Materials exchanged'],
+              [stats ? String(stats.verifiedProducers) : '…', 'Verified producers'],
+              [stats ? String(stats.registeredBuyers) : '…', 'Registered buyers'],
             ].map(([value, label], index) => (
               <div
                 key={label}

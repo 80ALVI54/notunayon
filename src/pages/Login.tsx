@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
-import { api, errorMessage } from '../api.ts'
+import { ApiError, api, errorMessage } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
 import { dashboardPathFor } from '../data/constants.ts'
 import AuthLayout from '../components/block/AuthLayout.tsx'
@@ -18,6 +18,11 @@ export default function Login() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [forgot, setForgot] = useState(false)
+  const [resetLink, setResetLink] = useState('')
+  const [unverifiedEmail, setUnverifiedEmail] = useState('')
+  const [resendBusy, setResendBusy] = useState(false)
+  const [resendMessage, setResendMessage] = useState('')
+  const [resendDevLink, setResendDevLink] = useState('')
 
   if (!loading && user && !forgot) {
     return <Navigate to={dashboardPathFor(user.role)} replace />
@@ -34,13 +39,41 @@ export default function Login() {
     }
     setSubmitting(true)
     setError('')
+    setUnverifiedEmail('')
+    setResendMessage('')
+    setResendDevLink('')
     try {
       const account = await login(identifier, password)
       navigate(dashboardPathFor(account.role))
     } catch (err) {
-      setError(errorMessage(err, 'Could not log in. Try again.'))
+      if (err instanceof ApiError && err.code === 'email_not_verified') {
+        setUnverifiedEmail(identifier)
+        setError('Please verify your email address before logging in.')
+      } else {
+        setError(errorMessage(err, 'Could not log in. Try again.'))
+      }
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function resendVerification() {
+    if (!unverifiedEmail) return
+    setResendBusy(true)
+    setResendMessage('')
+    setResendDevLink('')
+    try {
+      const res = await api<{ message: string; devTokens?: Array<{ token: string }> }>(
+        '/api/auth/resend-verification',
+        { method: 'POST', body: { email: unverifiedEmail } },
+      )
+      setResendMessage(res.message || 'If that account needs verification, a new link has been sent.')
+      const devToken = res.devTokens?.[0]?.token
+      if (devToken) setResendDevLink(`/verify-email?token=${encodeURIComponent(devToken)}`)
+    } catch (err) {
+      setResendMessage(errorMessage(err, 'Could not send the verification email.'))
+    } finally {
+      setResendBusy(false)
     }
   }
 
@@ -51,8 +84,13 @@ export default function Login() {
       return
     }
     try {
-      await api('/api/auth/forgot-password', { method: 'POST', body: { email } })
+      const res = await api<{ message: string; devTokens?: Array<{ token: string }> }>(
+        '/api/auth/forgot-password',
+        { method: 'POST', body: { email } },
+      )
       setError('')
+      const devToken = res.devTokens?.[0]?.token
+      setResetLink(devToken ? `/reset-password?token=${encodeURIComponent(devToken)}` : '')
       setForgot(true)
     } catch (err) {
       setError(errorMessage(err, 'Could not send the reset request.'))
@@ -71,11 +109,20 @@ export default function Login() {
         <p className="m-0 text-[11px] leading-[1.7] text-muted">{t('auth.loginText')}</p>
       </div>
       {forgot ? (
-        <SuccessState
-          title={t('auth.resetDemo')}
-          text={t('auth.resetText')}
-          close={() => setForgot(false)}
-        />
+        <>
+          <SuccessState
+            title={t('auth.resetDemo')}
+            text={t('auth.resetText')}
+            close={() => setForgot(false)}
+          />
+          {resetLink && (
+            <p className="mt-3 mb-0 text-center text-[11px]">
+              <Link to={resetLink} className="font-bold text-link">
+                Open reset link (development only)
+              </Link>
+            </p>
+          )}
+        </>
       ) : (
         <form className="flex flex-col gap-[13px]" onSubmit={submit}>
           <Field
@@ -102,6 +149,24 @@ export default function Login() {
             </button>
           </div>
           <p className="-mt-1 min-h-0 text-[10px] text-danger">{error}</p>
+          {unverifiedEmail && (
+            <div className="rounded-[3px] border border-line bg-surface-tint-soft p-2.5 text-[10px] text-muted">
+              <p className="m-0">{resendMessage || 'We can send a new verification link to your email.'}</p>
+              {resendDevLink && (
+                <Link to={resendDevLink} className="mt-1 block font-bold text-link">
+                  Open verification link (development only)
+                </Link>
+              )}
+              <button
+                type="button"
+                className="mt-1.5 border-0 bg-transparent p-0 text-[10px] font-[680] text-link"
+                disabled={resendBusy}
+                onClick={() => void resendVerification()}
+              >
+                {resendBusy ? 'Sending…' : 'Resend verification email'}
+              </button>
+            </div>
+          )}
           <Button type="submit" disabled={submitting}>
             {submitting ? 'Logging in…' : t('common.login')} <ArrowRight size={16} />
           </Button>

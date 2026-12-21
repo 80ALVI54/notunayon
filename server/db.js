@@ -15,6 +15,14 @@ export function openDatabase(databasePath) {
     fs.mkdirSync(path.dirname(databasePath), { recursive: true })
   }
   const db = new DatabaseSync(databasePath)
+  if (databasePath !== ':memory:') {
+    // Keep the database readable only by the server process user.
+    try {
+      fs.chmodSync(databasePath, 0o600)
+    } catch {
+      // ignore when the file system does not support permissions
+    }
+  }
   db.exec('PRAGMA foreign_keys = ON')
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA busy_timeout = 5000')

@@ -1,12 +1,14 @@
 export class ApiError extends Error {
   status: number
   details?: Record<string, unknown>
+  code?: string
 
-  constructor(message: string, status: number, details?: Record<string, unknown>) {
+  constructor(message: string, status: number, details?: Record<string, unknown>, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.details = details
+    this.code = code
   }
 }
 
@@ -44,14 +46,14 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
     }
   }
   if (!response.ok) {
-    const payload = (data || {}) as { error?: string; details?: Record<string, unknown> }
+    const payload = (data || {}) as { error?: string; details?: Record<string, unknown>; code?: string }
     // A protected call returned 401: the login session is missing or has expired.
     // Tell the app shell so it can send the user back to the login page.
     if (response.status === 401 && !path.startsWith('/api/auth/')) {
       window.dispatchEvent(new Event('notunayon:unauthorized'))
-      throw new ApiError('Your session has ended. Please log in again.', response.status, payload.details)
+      throw new ApiError('Your session has ended. Please log in again.', response.status, payload.details, payload.code)
     }
-    throw new ApiError(payload.error || `Request failed (${response.status}).`, response.status, payload.details)
+    throw new ApiError(payload.error || `Request failed (${response.status}).`, response.status, payload.details, payload.code)
   }
   return data as T
 }

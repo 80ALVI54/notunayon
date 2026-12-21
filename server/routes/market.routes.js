@@ -7,6 +7,7 @@ import {
   requireEnum,
   requireId,
   requireNumber,
+  requireQueryString,
   requireString,
   slugify,
 } from '../validate.js'
@@ -56,8 +57,9 @@ function resolveCategory(db, body) {
 
 function validateImage(value) {
   if (value === undefined || value === null || value === '') return ''
-  const image = requireString(value, 'Image', { max: 500 })
-  if (image.startsWith('/products/') || image.startsWith('/uploads/') || /^https:\/\//.test(image)) {
+  const image = requireString(value, 'Image', { max: 500, multiline: false })
+  // Only local product images and files uploaded through the API are allowed.
+  if (/^\/products\/[A-Za-z0-9._-]+$/.test(image) || /^\/uploads\/[A-Za-z0-9._-]+$/.test(image)) {
     return image
   }
   throw badRequest('Image must be an uploaded file or a product image path.', { field: 'image' })
@@ -128,36 +130,54 @@ function listingFields(db, body, existing = null) {
 
 function fetchPublicListings(db, query) {
   const { page, pageSize, offset } = parsePagination(query, { defaultPageSize: 12, maxPageSize: 200 })
-  const parsedQuery = parseSmartQuery(query.q || '')
+  const searchText = requireQueryString(query.q, 'Search', { max: 200 })
+  const categoryFilter = requireQueryString(query.category, 'Category', { max: 120 })
+  const locationFilter = requireQueryString(query.location, 'Location', { max: 120 })
+  const conditionFilter = requireQueryString(query.condition, 'Condition', { max: 120 })
+  const availabilityFilter = requireQueryString(query.availability, 'Availability', { max: 120 })
+  const sort = requireEnum(query.sort, 'Sort', ['recommended', 'price-low', 'price-high', 'quantity', 'newest'], {
+    optional: true,
+    defaultValue: 'recommended',
+  })
+  const queryNumber = (value, field) =>
+    value === undefined || value === '' ? null : requireNumber(value, field, { min: 0, max: 100000000 })
+  const minPrice = queryNumber(query.minPrice, 'Minimum price')
+  const maxPrice = queryNumber(query.maxPrice, 'Maximum price')
+  const minQty = queryNumber(query.minQty, 'Minimum quantity')
+  let sellerFilter = null
+  if (query.sellerId !== undefined && query.sellerId !== '') {
+    sellerFilter = requireNumber(query.sellerId, 'Seller id', { min: 1, max: 1000000000 })
+  }
+  const parsedQuery = parseSmartQuery(searchText)
   const clauses = ["l.status = 'active'", 'l.paused = 0']
   const params = []
-  if (query.category) {
+  if (categoryFilter) {
     clauses.push('c.name = ? COLLATE NOCASE')
-    params.push(query.category)
+    params.push(categoryFilter)
   }
-  if (query.location) {
+  if (locationFilter) {
     clauses.push('l.location = ? COLLATE NOCASE')
-    params.push(query.location)
+    params.push(locationFilter)
   }
-  if (query.condition) {
+  if (conditionFilter) {
     clauses.push('l.condition = ?')
-    params.push(query.condition)
+    params.push(conditionFilter)
   }
-  if (query.availability) {
+  if (availabilityFilter) {
     clauses.push('l.availability = ?')
-    params.push(query.availability)
+    params.push(availabilityFilter)
   }
-  if (query.minPrice !== undefined && query.minPrice !== '') {
+  if (minPrice !== null) {
     clauses.push('l.price >= ?')
-    params.push(Number(query.minPrice) || 0)
+    params.push(minPrice)
   }
-  if (query.maxPrice !== undefined && query.maxPrice !== '') {
+  if (maxPrice !== null) {
     clauses.push('l.price <= ?')
-    params.push(Number(query.maxPrice) || Number.MAX_SAFE_INTEGER)
+    params.push(maxPrice)
   }
-  if (query.minQty !== undefined && query.minQty !== '') {
+  if (minQty !== null) {
     clauses.push('l.quantity_kg >= ?')
-    params.push((Number(query.minQty) || 0) * 1000)
+    params.push(minQty * 1000)
   }
   if (parsedQuery.priceLimit !== null) {
     // Smart search price limit is compared against the listed price, same as the original UI.
@@ -168,9 +188,9 @@ function fetchPublicListings(db, query) {
     clauses.push('l.quantity_kg >= ?')
     params.push(parsedQuery.minQuantityKg)
   }
-  if (query.sellerId) {
+  if (sellerFilter !== null) {
     clauses.push('l.seller_id = ?')
-    params.push(Number(query.sellerId))
+    params.push(sellerFilter)
   }
 
   const rows = db
@@ -188,7 +208,6 @@ function fetchPublicListings(db, query) {
     .map((row) => mapListing(row, tagsByListing.get(row.id) || []))
     .filter((listing) => smartMatches(listing, parsedQuery))
 
-  const sort = query.sort || 'recommended'
   if (sort === 'price-low') items.sort((a, b) => a.price - b.price)
   else if (sort === 'price-high') items.sort((a, b) => b.price - a.price)
   else if (sort === 'quantity') items.sort((a, b) => b.quantity_kg - a.quantity_kg)
@@ -293,6 +312,23 @@ export function registerMarketRoutes(router) {
     }
   })
 
+  // Public counters computed from real database rows (no demo or hardcoded numbers).
+  router.get('/api/stats', (ctx) => {
+    const { db } = ctx
+    const count = (sql) => db.prepare(sql).get().count
+    const exchangedKg = db
+      .prepare("SELECT COALESCE(SUM(quantity_kg), 0) AS total FROM orders WHERE status = 'Completed'")
+      .get().total
+    return {
+      body: {
+        activeListings: count("SELECT COUNT(*) AS count FROM listings WHERE status = 'active' AND paused = 0"),
+        verifiedProducers: count("SELECT COUNT(*) AS count FROM users WHERE role = 'seller' AND status = 'approved'"),
+        registeredBuyers: count("SELECT COUNT(*) AS count FROM users WHERE role = 'buyer' AND status = 'active'"),
+        materialsExchangedKg: exchangedKg,
+      },
+    }
+  })
+
   // ---------- Listings ----------
   router.get('/api/listings', (ctx) => {
     return { body: fetchPublicListings(ctx.db, ctx.query) }
@@ -356,7 +392,8 @@ export function registerMarketRoutes(router) {
       db.prepare('INSERT OR IGNORE INTO listing_tags (listing_id, tag) VALUES (?, ?)').run(id, 'Listed online')
     })
     return { status: 201, body: { listing: loadListing(db, id), message: 'Listing published.' } }
-  })
+  },
+  { userRateLimit: { limit: 20, windowMs: 60 * 60 * 1000 } })
 
   router.get('/api/listings/:id', (ctx) => {
     const { db, params, user } = ctx
@@ -476,7 +513,7 @@ export function registerMarketRoutes(router) {
       notify(db, admin.id, 'listing_reported', 'New listing report', `${reason} (listing ${id})`, '/admin/reports')
     }
     return { status: 201, body: { message: 'Report submitted. Thank you.' } }
-  })
+  }, { userRateLimit: { limit: 20, windowMs: 60 * 60 * 1000 } })
 
   // ---------- Saved listings ----------
   router.get('/api/saved', (ctx) => {
@@ -707,23 +744,24 @@ export function registerMarketRoutes(router) {
     )
     const row = db.prepare(`${OFFER_SELECT} WHERE o.id = ?`).get(id)
     return { status: 201, body: { offer: mapOffer(row), message: 'Offer submitted.' } }
-  })
+  }, { userRateLimit: { limit: 40, windowMs: 60 * 60 * 1000 } })
 
   router.post('/api/offers/:id/accept', (ctx) => {
     const user = requireAuth(ctx)
     const { db, params } = ctx
     const id = requireId(params.id)
-    const offer = db.prepare('SELECT * FROM offers WHERE id = ?').get(id)
-    if (!offer) throw notFound('Offer not found.')
-    let price
-    if (offer.status === 'Pending' && user.id === offer.seller_id) {
-      price = offer.price
-    } else if (offer.status === 'Countered' && user.id === offer.buyer_id) {
-      price = offer.counter_price
-    } else {
-      throw conflict('This offer cannot be accepted in its current state.')
-    }
     const result = transaction(db, () => {
+      // Re-read the offer inside the write transaction so two accepts cannot both create an order.
+      const offer = db.prepare('SELECT * FROM offers WHERE id = ?').get(id)
+      if (!offer) throw notFound('Offer not found.')
+      let price
+      if (offer.status === 'Pending' && user.id === offer.seller_id) {
+        price = offer.price
+      } else if (offer.status === 'Countered' && user.id === offer.buyer_id) {
+        price = offer.counter_price
+      } else {
+        throw conflict('This offer cannot be accepted in its current state.')
+      }
       const created = createOrderFromOffer(db, offer, price)
       notify(
         db,
@@ -741,7 +779,7 @@ export function registerMarketRoutes(router) {
         `Offer ${offer.id} for ${offer.material} became order ${created.orderNo}.`,
         '/seller-dashboard/transactions',
       )
-      return created
+      return { ...created, offer }
     })
     const row = db.prepare(`${OFFER_SELECT} WHERE o.id = ?`).get(id)
     return { body: { offer: mapOffer(row), order_no: result.orderNo, message: 'Offer accepted and order created.' } }
@@ -756,7 +794,10 @@ export function registerMarketRoutes(router) {
     const sellerCan = user.id === offer.seller_id && ['Pending', 'Countered'].includes(offer.status)
     const buyerCan = user.id === offer.buyer_id && offer.status === 'Countered'
     if (!sellerCan && !buyerCan) throw conflict('This offer cannot be rejected in its current state.')
-    db.prepare("UPDATE offers SET status = 'Rejected', updated_at = ? WHERE id = ?").run(nowIso(), id)
+    const changed = db
+      .prepare("UPDATE offers SET status = 'Rejected', updated_at = ? WHERE id = ? AND status = ?")
+      .run(nowIso(), id, offer.status)
+    if (Number(changed.changes) === 0) throw conflict('This offer cannot be rejected in its current state.')
     const target = user.id === offer.seller_id ? offer.buyer_id : offer.seller_id
     notify(db, target, 'offer_rejected', 'Offer rejected', `Offer ${offer.id} for ${offer.material} was rejected.`, '/')
     const row = db.prepare(`${OFFER_SELECT} WHERE o.id = ?`).get(id)
@@ -773,9 +814,12 @@ export function registerMarketRoutes(router) {
     if (offer.status !== 'Pending') throw conflict('Only pending offers can be countered.')
     const price = requireNumber(body.price, 'Counter price', { min: 0.01, max: 1000000 })
     const message = requireString(body.message, 'Message', { optional: true, max: 2000 })
-    db.prepare(
-      "UPDATE offers SET status = 'Countered', counter_price = ?, counter_message = ?, updated_at = ? WHERE id = ?",
-    ).run(price, message, nowIso(), id)
+    const changed = db
+      .prepare(
+        "UPDATE offers SET status = 'Countered', counter_price = ?, counter_message = ?, updated_at = ? WHERE id = ? AND status = 'Pending'",
+      )
+      .run(price, message, nowIso(), id)
+    if (Number(changed.changes) === 0) throw conflict('Only pending offers can be countered.')
     notify(
       db,
       offer.buyer_id,
@@ -796,7 +840,10 @@ export function registerMarketRoutes(router) {
     if (!offer) throw notFound('Offer not found.')
     if (offer.buyer_id !== user.id) throw forbidden()
     if (offer.status !== 'Pending') throw conflict('Only pending offers can be withdrawn.')
-    db.prepare("UPDATE offers SET status = 'Withdrawn', updated_at = ? WHERE id = ?").run(nowIso(), id)
+    const changed = db
+      .prepare("UPDATE offers SET status = 'Withdrawn', updated_at = ? WHERE id = ? AND status = 'Pending'")
+      .run(nowIso(), id)
+    if (Number(changed.changes) === 0) throw conflict('Only pending offers can be withdrawn.')
     return { body: { message: 'Offer withdrawn.' } }
   })
 }

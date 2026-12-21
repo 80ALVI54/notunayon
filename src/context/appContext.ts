@@ -84,6 +84,7 @@ export interface AppContextValue {
   login: (identity: string, password: string) => Promise<User>
   register: (payload: RegisterPayload) => Promise<User>
   logout: () => Promise<void>
+  refreshUser: () => Promise<void>
   updateProfile: (payload: ProfilePayload) => Promise<User>
   toggleSaved: (listingId: string) => Promise<void>
   submitOffer: (payload: OfferPayload) => Promise<Offer>

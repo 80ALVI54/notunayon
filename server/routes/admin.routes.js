@@ -1,7 +1,7 @@
 import { nowIso, transaction } from '../db.js'
 import { requireRole } from '../auth.js'
 import { badRequest, conflict, notFound } from '../errors.js'
-import { parsePagination, requireEnum, requireId, requireString } from '../validate.js'
+import { parsePagination, requireEnum, requireId, requireQueryString, requireString } from '../validate.js'
 import {
   LISTING_SELECT,
   ORDER_SELECT,
@@ -28,8 +28,6 @@ const lastSevenDays = () => {
 }
 
 export function registerAdminRoutes(router) {
-  router.use = null
-
   const admin = (ctx) => requireRole(ctx, ['admin'])
 
   router.get('/api/admin/stats', (ctx) => {
@@ -74,18 +72,21 @@ export function registerAdminRoutes(router) {
     const { db, query } = ctx
     const clauses = []
     const params = []
-    if (query.role) {
+    const roleFilter = requireEnum(query.role, 'Role', ['buyer', 'seller', 'admin'], { optional: true })
+    const statusFilter = requireEnum(query.status, 'Status', ['active', 'pending', 'approved', 'rejected', 'suspended'], { optional: true })
+    const search = requireQueryString(query.q, 'Search', { max: 120 }).toLowerCase()
+    if (roleFilter) {
       clauses.push('role = ?')
-      params.push(query.role)
+      params.push(roleFilter)
     }
-    if (query.status) {
+    if (statusFilter) {
       clauses.push('status = ?')
-      params.push(query.status)
+      params.push(statusFilter)
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
     let rows = db.prepare(`SELECT * FROM users ${where} ORDER BY created_at DESC`).all(...params).map(mapUser)
-    if (query.q) {
-      const q = String(query.q).toLowerCase()
+    if (search) {
+      const q = search
       rows = rows.filter((u) =>
         `${u.name} ${u.business} ${u.email} ${u.phone} ${u.location}`.toLowerCase().includes(q),
       )
@@ -128,18 +129,22 @@ export function registerAdminRoutes(router) {
     const { db, query } = ctx
     const clauses = []
     const params = []
-    if (query.status) {
+    const statusFilter = requireEnum(query.status, 'Status', ['active', 'paused', 'removed'], { optional: true })
+    const search = requireQueryString(query.q, 'Search', { max: 120 }).toLowerCase()
+    if (statusFilter) {
       clauses.push('l.status = ?')
-      params.push(query.status)
+      params.push(statusFilter)
     }
-    if (query.sellerId) {
+    if (query.sellerId !== undefined && query.sellerId !== '') {
+      const sellerId = Number(query.sellerId)
+      if (!Number.isInteger(sellerId) || sellerId <= 0) throw badRequest('Seller id is not valid.')
       clauses.push('l.seller_id = ?')
-      params.push(Number(query.sellerId))
+      params.push(sellerId)
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
     let rows = db.prepare(`${LISTING_SELECT} ${where} ORDER BY l.created_at DESC`).all(...params).map((row) => mapListing(row))
-    if (query.q) {
-      const q = String(query.q).toLowerCase()
+    if (search) {
+      const q = search
       rows = rows.filter((l) => `${l.name} ${l.seller} ${l.location}`.toLowerCase().includes(q))
     }
     return { body: { items: rows, total: rows.length } }
@@ -311,13 +316,38 @@ export function registerAdminRoutes(router) {
   })
 
   router.patch('/api/admin/contact-messages/:id', (ctx) => {
-    admin(ctx)
+    const me = admin(ctx)
     const id = Number(ctx.params.id)
+    if (!Number.isInteger(id) || id <= 0) throw badRequest('Message id is not valid.')
     const status = requireEnum(ctx.body.status, 'Status', ['new', 'handled'])
     const row = ctx.db.prepare('SELECT id FROM contact_messages WHERE id = ?').get(id)
     if (!row) throw notFound('Message not found.')
     ctx.db.prepare('UPDATE contact_messages SET status = ? WHERE id = ?').run(status, id)
+    audit(ctx.db, me.id, 'contact_message.' + status, 'contact_message', String(id), '')
     return { body: { message: 'Message updated.' } }
+  })
+
+  router.get('/api/admin/security-events', (ctx) => {
+    admin(ctx)
+    const { page, pageSize, offset } = parsePagination(ctx.query, { defaultPageSize: 100, maxPageSize: 200 })
+    const type = requireQueryString(ctx.query.type, 'Type', { max: 80 })
+    const severity = requireEnum(ctx.query.severity, 'Severity', ['info', 'warning', 'critical'], { optional: true })
+    const clauses = []
+    const params = []
+    if (type) {
+      clauses.push('type LIKE ?')
+      params.push(`${type}%`)
+    }
+    if (severity) {
+      clauses.push('severity = ?')
+      params.push(severity)
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
+    const total = ctx.db.prepare(`SELECT COUNT(*) AS count FROM security_events ${where}`).get(...params).count
+    const items = ctx.db
+      .prepare(`SELECT * FROM security_events ${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .all(...params, pageSize, offset)
+    return { body: { items, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) } }
   })
 
   // ---------- Settings / audit ----------

@@ -9,14 +9,20 @@ Authentication uses the `notunayon_session` cookie, set by login/register. Send 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
 | POST | `/api/auth/register` | Public | Body: `role` (`buyer` or `seller`), `name`, `business`, `email`, `phone`, `password`, `location`, `industry`, `materials`. Sellers start with status `pending`. Sets session cookie. `400` validation, `409` duplicate email/phone. |
-| POST | `/api/auth/login` | Public | Body: `identity` (email or phone), `password`. `401` wrong credentials, `403` suspended/rejected. Sets session cookie. |
+| POST | `/api/auth/login` | Public | Body: `identity` (email or phone), `password`. `401` wrong credentials, `403` suspended/rejected or `{ code: "email_not_verified" }` when email verification is required, `429` after repeated failures (`Retry-After` header). Sets session cookie. |
 | POST | `/api/auth/logout` | Public | Clears session cookie. `204`. |
 | GET | `/api/auth/me` | Public | `{ user }` or `{ user: null }`. |
 | PATCH | `/api/auth/profile` | Auth | Update `name`, `business`, `phone`, `location`, `industry`, `materials`. |
-| POST | `/api/auth/forgot-password` | Public | Body: `email`. Always `200` with a generic message. In development, the reset token is returned in `devTokens` and printed to the server log. |
-| POST | `/api/auth/reset-password` | Public | Body: `token`, `password`. Invalidates existing sessions. |
+| POST | `/api/auth/forgot-password` | Public | Body: `email`. Always `200` with a generic message. Throttled per email. In development only, the reset token is returned in `devTokens` and printed to the server log. |
+| POST | `/api/auth/reset-password` | Public | Body: `token`, `password`. Token is single-use and expires in 1 hour. Invalidates existing sessions. |
 | POST | `/api/auth/verify-email` | Public | Body: `token`. Marks email verified. |
-| POST | `/api/auth/resend-verification` | Auth | Creates a new verification token. |
+| POST | `/api/auth/resend-verification` | Public / Auth | Logged-in users resend for their own account. Logged-out users send `{ email }`. The reply is always generic. Development only: returns `devTokens`. |
+
+## Public stats
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/api/stats` | Public | `{ activeListings, verifiedProducers, registeredBuyers, materialsExchangedKg }`. Counts come from real database rows. |
 
 ## Categories
 
@@ -121,7 +127,12 @@ Smart search understands phrases like `Rice husk near Rajshahi`, `Cow manure und
 | GET | `/api/admin/settings` | Admin | `{ require_seller_verification }`. |
 | PUT | `/api/admin/settings` | Admin | Body: `{ require_seller_verification: boolean }`. |
 | GET | `/api/admin/audit-logs` | Admin | Latest 200 admin actions. |
+| GET | `/api/admin/security-events` | Admin | Security event log, paginated. Query: `type` (prefix), `severity` (`info`, `warning`, `critical`), `page`, `pageSize`. Never contains passwords or valid tokens. |
 
 ## Status codes
 
-`200` OK · `201` Created · `204` No Content · `400` Validation error · `401` Not logged in · `403` Not allowed · `404` Not found · `409` Conflict (duplicate, stock shortage, invalid state change) · `413` Body too large · `415` Wrong content type · `429` Rate limited · `500` Unexpected server error.
+`200` OK · `201` Created · `204` No Content · `400` Validation error · `401` Not logged in · `403` Not allowed · `404` Not found · `409` Conflict (duplicate, stock shortage, invalid state change) · `413` Body too large · `415` Wrong content type · `429` Rate limited (`Retry-After` header) · `500` Unexpected server error.
+
+All mutation requests must send `Content-Type: application/json` and must come from the app's own origin. Cross-site requests, `Origin: null`, and `Sec-Fetch-Site: cross-site` are rejected with `403`.
+
+See [SECURITY.md](./SECURITY.md) for the full list of limits and controls.

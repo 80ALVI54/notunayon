@@ -8,7 +8,7 @@ const isWindows = process.platform === 'win32'
 const npm = isWindows ? 'npm.cmd' : 'npm'
 
 if (!fs.existsSync(path.join(root, 'server', 'data', 'notunayon.db'))) {
-  console.log('[dev] No database found yet. Running migrations and demo seed…')
+  console.log('[dev] No database found yet. Start the server once to create it, then run "ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run db:seed" to create the admin account.')
 }
 
 const env = { ...process.env, NODE_ENV: process.env.NODE_ENV || 'development' }
