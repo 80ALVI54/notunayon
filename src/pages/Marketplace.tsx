@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -13,9 +13,10 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
+import { api, errorMessage } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
-import { categories, locations } from '../data/mockData.ts'
-import { filterListings } from '../utils.ts'
+import { LOCATIONS } from '../data/constants.ts'
+import type { Listing } from '../types/index.ts'
 import { marketplaceLabel } from '../utils/marketplace.ts'
 import ListingCard from '../components/block/ListingCard.tsx'
 import SearchBox from '../components/block/SearchBox.tsx'
@@ -72,7 +73,7 @@ type SortOption = 'recommended' | 'price-low' | 'price-high' | 'quantity'
 
 export default function Marketplace() {
   const { t } = useTranslation()
-  const { listings } = useApp()
+  const { listings, categories } = useApp()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') || ''
@@ -86,23 +87,60 @@ export default function Marketplace() {
   const [sort, setSort] = useState<SortOption>('recommended')
   const [listView, setListView] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [response, setResponse] = useState<{
+    key: string
+    items: Listing[]
+    total: number
+    totalPages: number
+  }>({ key: '', items: [], total: 0, totalPages: 1 })
+  const [page, setPage] = useState(1)
+  const [loadError, setLoadError] = useState('')
 
-  const result = useMemo(() => {
-    let rows = filterListings(listings, query).filter(
-      (item) =>
-        (!category || item.category === category) &&
-        (!place || item.location === place) &&
-        (!condition || item.condition === condition) &&
-        (!availability || item.availability === availability) &&
-        (!minPrice || item.price >= Number(minPrice)) &&
-        (!maxPrice || item.price <= Number(maxPrice)) &&
-        (!minQty || item.quantity >= Number(minQty)),
+  const requestParams = new URLSearchParams()
+  if (query) requestParams.set('q', query)
+  if (category) requestParams.set('category', category)
+  if (place) requestParams.set('location', place)
+  if (condition) requestParams.set('condition', condition)
+  if (availability) requestParams.set('availability', availability)
+  if (minPrice) requestParams.set('minPrice', minPrice)
+  if (maxPrice) requestParams.set('maxPrice', maxPrice)
+  if (minQty) requestParams.set('minQty', minQty)
+  requestParams.set('sort', sort)
+  requestParams.set('page', String(page))
+  requestParams.set('pageSize', '12')
+  const requestKey = requestParams.toString()
+  const results = response.items
+  const total = response.total
+  const totalPages = response.totalPages
+  const fetching = response.key !== requestKey
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api<{ items: Listing[]; total: number; totalPages: number }>(
+      `/api/listings?${requestKey}`,
+      { signal: controller.signal },
     )
-    if (sort === 'price-low') rows = [...rows].sort((a, b) => a.price - b.price)
-    if (sort === 'price-high') rows = [...rows].sort((a, b) => b.price - a.price)
-    if (sort === 'quantity') rows = [...rows].sort((a, b) => b.quantity - a.quantity)
-    return rows
-  }, [listings, query, category, place, condition, availability, minPrice, maxPrice, minQty, sort])
+      .then((data) => {
+        setResponse({ key: requestKey, items: data.items, total: data.total, totalPages: data.totalPages })
+        setLoadError('')
+      })
+      .catch((error) => {
+        if ((error as Error).name === 'AbortError') return
+        setLoadError(errorMessage(error, 'Could not load listings.'))
+      })
+    return () => controller.abort()
+  }, [requestKey])
+
+  const categoryNames = categories.length
+    ? categories.map((item) => item.name)
+    : [...new Set(listings.map((item) => item.category))]
+
+  const updateFilter =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value)
+      setPage(1)
+    }
 
   const clear = () => {
     setSearchParams({})
@@ -113,6 +151,7 @@ export default function Marketplace() {
     setMinPrice('')
     setMaxPrice('')
     setMinQty('')
+    setPage(1)
   }
 
   const activeCount = [category, place, condition, availability, minPrice, maxPrice, minQty].filter(
@@ -148,7 +187,10 @@ export default function Marketplace() {
           <SearchBox
             key={location.search}
             initialValue={query}
-            onSearch={(value) => setSearchParams(value ? { q: value } : {})}
+            onSearch={(value) => {
+              setSearchParams(value ? { q: value } : {})
+              setPage(1)
+            }}
             compact
             className="max-w-[820px] flex-1 max-md:w-full"
           />
@@ -177,16 +219,16 @@ export default function Marketplace() {
             <FilterSelect
               title={t('marketplace.materialCategory')}
               value={category}
-              onChange={setCategory}
-              options={categories}
+              onChange={updateFilter(setCategory)}
+              options={categoryNames}
               placeholder={t('common.allCategories')}
               translateCategories
             />
             <FilterSelect
               title={t('common.location')}
               value={place}
-              onChange={setPlace}
-              options={locations}
+              onChange={updateFilter(setPlace)}
+              options={LOCATIONS}
               placeholder={t('common.allLocations')}
             />
             <div className="mb-4">
@@ -199,7 +241,10 @@ export default function Marketplace() {
                   type="number"
                   placeholder={t('marketplace.min')}
                   value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value)}
+                  onChange={(e) => {
+                    setMinPrice(e.target.value)
+                    setPage(1)
+                  }}
                   className="h-[37px] w-1/2 min-w-0 rounded-[3px] border border-input-border bg-input px-[9px] text-[10px] text-ink outline-none"
                 />
                 <span>—</span>
@@ -208,7 +253,10 @@ export default function Marketplace() {
                   type="number"
                   placeholder={t('marketplace.max')}
                   value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
+                  onChange={(e) => {
+                    setMaxPrice(e.target.value)
+                    setPage(1)
+                  }}
                   className="h-[37px] w-1/2 min-w-0 rounded-[3px] border border-input-border bg-input px-[9px] text-[10px] text-ink outline-none"
                 />
               </div>
@@ -220,7 +268,10 @@ export default function Marketplace() {
               <div className="relative flex items-center rounded-[3px] bg-surface">
                 <select
                   value={minQty}
-                  onChange={(e) => setMinQty(e.target.value)}
+                  onChange={(e) => {
+                    setMinQty(e.target.value)
+                    setPage(1)
+                  }}
                   className="h-[39px] w-full appearance-none rounded-[3px] border border-input-border bg-input pr-[31px] pl-2.5 text-[10px] text-ink-soft outline-none"
                 >
                   <option value="">{t('common.anyQuantity')}</option>
@@ -237,14 +288,14 @@ export default function Marketplace() {
             <FilterSelect
               title={t('common.condition')}
               value={condition}
-              onChange={setCondition}
+              onChange={updateFilter(setCondition)}
               options={[...new Set(listings.map((item) => item.condition))]}
               placeholder={t('common.anyCondition')}
             />
             <FilterSelect
               title={t('common.availability')}
               value={availability}
-              onChange={setAvailability}
+              onChange={updateFilter(setAvailability)}
               options={[...new Set(listings.map((item) => item.availability))]}
               placeholder={t('common.anyAvailability')}
             />
@@ -255,7 +306,7 @@ export default function Marketplace() {
               })}
               onClick={() => setFiltersOpen(false)}
             >
-              {t('marketplace.showListings', { count: result.length })}
+              {t('marketplace.showListings', { count: total })}
             </button>
           </motion.aside>
           <section>
@@ -276,7 +327,7 @@ export default function Marketplace() {
                   )}
                 </button>
                 <p className="m-0 text-[11px] leading-[1.7] text-muted max-md:text-[9px]">
-                  <strong className="text-ink">{result.length}</strong>{' '}
+                  <strong className="text-ink">{total}</strong>{' '}
                   {t('common.noResults') === 'কোনো ফল নেই'
                     ? 'টি উপকরণ পাওয়া গেছে'
                     : 'materials found'}
@@ -288,7 +339,10 @@ export default function Marketplace() {
                   <select
                     aria-label={t('common.sort')}
                     value={sort}
-                    onChange={(e) => setSort(e.target.value as SortOption)}
+                    onChange={(e) => {
+                      setSort(e.target.value as SortOption)
+                      setPage(1)
+                    }}
                     className="h-9 w-full appearance-none rounded-[3px] border border-input-border bg-input pr-[31px] pl-2.5 text-[10px] text-ink-soft outline-none max-md:text-[8px]"
                   >
                     <option value="recommended">{t('marketplace.recommended')}</option>
@@ -328,7 +382,10 @@ export default function Marketplace() {
                 {query && (
                   <button
                     className="inline-flex items-center gap-[5px] rounded-[3px] border-0 bg-surface-tint px-[7px] py-[5px] text-[9px] text-chip-text"
-                    onClick={() => setSearchParams({})}
+                    onClick={() => {
+                      setSearchParams({})
+                      setPage(1)
+                    }}
                   >
                     “{query}” <X size={13} />
                   </button>
@@ -343,14 +400,17 @@ export default function Marketplace() {
                 )}
               </div>
             )}
-            {result.length ? (
+            {loadError && <p className="mb-3 text-[10px] text-danger">{loadError}</p>}
+            {fetching && results.length === 0 ? (
+              <p className="py-10 text-center text-[11px] text-muted">{t('common.loading')}…</p>
+            ) : results.length ? (
               <motion.div
                 className={`grid gap-[17px] max-md:gap-2.5 ${
                   listView ? 'grid-cols-1' : 'grid-cols-3 max-[1000px]:grid-cols-2'
                 }`}
                 {...staggerProps(0.06, 0.08)}
               >
-                {result.map((item) => (
+                {results.map((item) => (
                   <motion.div key={item.id} variants={fadeUp} className="min-w-0">
                     <ListingCard listing={item} horizontal={listView} />
                   </motion.div>
@@ -367,6 +427,33 @@ export default function Marketplace() {
                   </Button>
                 }
               />
+            )}
+            {totalPages > 1 && (
+              <div className="mt-5 flex items-center justify-center gap-2.5">
+                <button
+                  className={buttonClasses({
+                    variant: 'outline-dark',
+                    className: 'min-h-[34px] px-3 text-[9px] disabled:opacity-50',
+                  })}
+                  disabled={page <= 1 || fetching}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                >
+                  Previous
+                </button>
+                <span className="text-[10px] text-muted">
+                  Page {page} of {totalPages}
+                </span>
+                <button
+                  className={buttonClasses({
+                    variant: 'outline-dark',
+                    className: 'min-h-[34px] px-3 text-[9px] disabled:opacity-50',
+                  })}
+                  disabled={page >= totalPages || fetching}
+                  onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                >
+                  Next
+                </button>
+              </div>
             )}
             <p className="mt-5 mb-0 flex items-start gap-[7px] text-[10px] leading-[1.7] text-subtle">
               <CircleHelp size={15} className="mt-px shrink-0" /> {t('marketplace.demoDisclaimer')}

@@ -1,11 +1,4 @@
 import type { TFunction } from 'i18next'
-import { offersSeed, requestsSeed, transactionsSeed } from '../data/mockData.ts'
-
-const demoProductNamesById: Record<string, string> = Object.fromEntries([
-  ...requestsSeed.map(({ id, material }) => [id, material]),
-  ...offersSeed.map(({ id, material }) => [id, material]),
-  ...transactionsSeed.map(({ id, material }) => [id, material]),
-])
 
 export const photo = (id: string, width = 900): string =>
   id.startsWith('/') || id.startsWith('http') || id.startsWith('blob:') || id.startsWith('data:')
@@ -21,10 +14,8 @@ interface MarketplaceLabelOptions {
 export function marketplaceLabel(
   t: TFunction,
   value: string,
-  { type = 'product', id, fixed = false }: MarketplaceLabelOptions = {},
+  { type = 'product' }: MarketplaceLabelOptions = {},
 ): string {
   if (type === 'category') return t(`marketplace.categories.${value}`, { defaultValue: value })
-  const seededName = id ? demoProductNamesById[id] : undefined
-  const productName = fixed ? value : seededName === value ? seededName : null
-  return productName ? t(`marketplace.products.${productName}`, { defaultValue: value }) : value
+  return t(`marketplace.products.${value}`, { defaultValue: value })
 }

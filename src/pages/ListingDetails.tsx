@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -21,6 +21,7 @@ import OfferModal from '../components/block/OfferModal.tsx'
 import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import EmptyState from '../components/ui/EmptyState.tsx'
+import ImageWithLoader from '../components/ui/ImageWithLoader.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
 import { motion } from 'motion/react'
 import { fadeUp, revealProps, staggerProps } from '../motion/index.tsx'
@@ -36,8 +37,9 @@ function Spec({ title, value }: { title: string; value: string }) {
 
 export default function ListingDetails() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
-  const { listings, saved, setSaved } = useApp()
+  const { listings, saved, toggleSaved, user } = useApp()
   const [offerOpen, setOfferOpen] = useState(false)
   const [modalMode, setModalMode] = useState<'offer' | 'contact'>('offer')
 
@@ -84,13 +86,10 @@ export default function ListingDetails() {
               style={{ backgroundColor: listing.color }}
               {...revealProps(0.06, 14)}
             >
-              <img
+              <ImageWithLoader
                 src={photo(listing.image, 1200)}
                 alt={marketplaceLabel(t, listing.name, { id: listing.id })}
-                className="block h-full w-full object-cover object-center"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none'
-                }}
+                className="h-full w-full object-cover object-center"
               />
             </motion.div>
             <motion.div className="border-b border-line py-[25px]" {...revealProps(0.12)}>
@@ -143,7 +142,8 @@ export default function ListingDetails() {
                   {listing.seller}
                 </h3>
                 <p className="m-0 flex items-center gap-1 text-[9px] leading-[1.7] text-muted">
-                  <MapPin size={14} /> {listing.location}, Bangladesh · Verified seller
+                  <MapPin size={14} /> {listing.location}, Bangladesh ·{' '}
+                  {listing.seller_verified ? 'Verified seller' : 'Verification pending'}
                 </p>
               </div>
               <BadgeCheck size={21} className="ml-auto text-eyebrow" />
@@ -197,9 +197,13 @@ export default function ListingDetails() {
                 className={`inline-flex min-h-[38px] items-center justify-center gap-[7px] border-0 bg-transparent text-[10px] max-md:col-span-2 ${
                   isSaved ? 'text-heart' : 'text-muted'
                 }`}
-                onClick={() =>
-                  setSaved(isSaved ? saved.filter((item) => item !== id) : [...saved, id])
-                }
+                onClick={() => {
+                  if (!user) {
+                    navigate('/login')
+                    return
+                  }
+                  void toggleSaved(id).catch(() => {})
+                }}
               >
                 <Heart size={17} fill={isSaved ? 'currentColor' : 'none'} />{' '}
                 {isSaved ? 'Saved listing' : 'Save listing'}

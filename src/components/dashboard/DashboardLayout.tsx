@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -29,12 +29,13 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { api } from '../../api.ts'
 import { useApp } from '../../context/useApp.ts'
 import { changeWebsiteLanguage } from '../../i18n/i18n.ts'
 import { motion } from 'motion/react'
 import { fadeIn, revealProps, useReducedMotion } from '../../motion/index.tsx'
 import { useTheme } from '../../theme/useTheme.ts'
-import type { DashboardRole } from '../../types/index.ts'
+import type { DashboardRole, NotificationItem } from '../../types/index.ts'
 import Logo from '../block/Logo.tsx'
 
 type MenuEntry = [label: string, to: string, Icon: LucideIcon]
@@ -51,9 +52,29 @@ export default function DashboardLayout({
   const path = useLocation().pathname.replace(/\/+$/, '')
   const dashboardPath = type === 'admin' ? '/admin' : `/${type}-dashboard`
   const suffix = path.replace(dashboardPath, '') || '/'
-  const { setUser } = useApp()
+  const { user, logout } = useApp()
   const navigate = useNavigate()
   const prefersReducedMotion = useReducedMotion()
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [unread, setUnread] = useState(0)
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [verifyNotice, setVerifyNotice] = useState('')
+  const [verifyDevLink, setVerifyDevLink] = useState('')
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    api<{ items: NotificationItem[]; unread: number }>('/api/notifications')
+      .then((data) => {
+        if (!active) return
+        setNotifications(data.items)
+        setUnread(data.unread)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user, path])
 
   const isSeller = type === 'seller'
   const isBuyer = type === 'buyer'
@@ -102,10 +123,50 @@ export default function DashboardLayout({
 
   const [menuOpen, setMenuOpen] = useState(false)
 
-  function logout() {
-    localStorage.removeItem('notunayon-demo-user')
-    setUser(null)
+  async function handleLogout() {
+    await logout()
     navigate('/login')
+  }
+
+  async function resendVerification() {
+    if (!user) return
+    setVerifyNotice('')
+    setVerifyDevLink('')
+    try {
+      const res = await api<{ message: string; devTokens?: Array<{ token: string }> }>(
+        '/api/auth/resend-verification',
+        { method: 'POST', body: {} },
+      )
+      setVerifyNotice(res.message || 'If that account needs verification, a new link has been sent.')
+      const devToken = res.devTokens?.[0]?.token
+      if (devToken) setVerifyDevLink(`/verify-email?token=${encodeURIComponent(devToken)}`)
+    } catch {
+      setVerifyNotice('Could not send the verification email. Try again later.')
+    }
+  }
+
+  async function markAllRead() {
+    try {
+      await api('/api/notifications/read-all', { method: 'POST', body: {} })
+      setNotifications((items) => items.map((item) => ({ ...item, read: true })))
+      setUnread(0)
+    } catch {
+      // Keep the previous state when the request fails.
+    }
+  }
+
+  async function openNotification(item: NotificationItem) {
+    if (!item.read) {
+      try {
+        await api(`/api/notifications/${item.id}/read`, { method: 'POST', body: {} })
+        setNotifications((items) => items.map((n) => (n.id === item.id ? { ...n, read: true } : n)))
+        setUnread((count) => Math.max(0, count - 1))
+      } catch {
+        // ignore read failure
+      }
+    }
+    setShowNotifications(false)
+    if (item.link && item.link !== '/') navigate(item.link)
   }
 
   const themeAriaLabel =
@@ -165,15 +226,13 @@ export default function DashboardLayout({
               <span>{label}</span>
             </NavLink>
           ))}
-          {!isAdmin && (
-            <button
-              className="mt-[5px] flex min-h-[39px] items-center gap-[11px] rounded-[3px] border-0 bg-transparent px-2.5 text-left text-[11px] text-muted hover:bg-danger-soft hover:text-danger"
-              onClick={logout}
-            >
-              <LogOut size={17} />
-              <span>{t('common.logout')}</span>
-            </button>
-          )}
+          <button
+            className="mt-[5px] flex min-h-[39px] items-center gap-[11px] rounded-[3px] border-0 bg-transparent px-2.5 text-left text-[11px] text-muted hover:bg-danger-soft hover:text-danger"
+            onClick={handleLogout}
+          >
+            <LogOut size={17} />
+            <span>{t('common.logout')}</span>
+          </button>
         </nav>
         <div className="mt-auto grid gap-[13px]">
           <Link
@@ -196,7 +255,7 @@ export default function DashboardLayout({
             </span>
             <div className="min-w-0 flex-1">
               <b className="block truncate text-[9px] text-ink-soft">
-                {isAdmin ? 'Administrator' : t('dashboard.demoUser')}
+                {isAdmin ? 'Administrator' : user?.business || user?.name || t('dashboard.demoUser')}
               </b>
               <small className="mt-[3px] block truncate text-[8px] text-subtle">
                 {type} account
@@ -220,7 +279,7 @@ export default function DashboardLayout({
             <ChevronRight size={14} />{' '}
             <span className="font-[650] text-ink">{activeMenuLabel}</span>
           </div>
-          <div className="flex items-center gap-[15px] max-md:gap-2">
+          <div className="relative flex items-center gap-[15px] max-md:gap-2">
             <button
               type="button"
               className="h-[34px] min-w-[62px] rounded-[4px] border border-line bg-surface-tint px-[9px] text-[11px] font-bold whitespace-nowrap text-accent hover:bg-surface-tint-hover"
@@ -239,9 +298,14 @@ export default function DashboardLayout({
             <button
               aria-label={t('common.notifications')}
               className="relative inline-grid h-9 w-9 place-items-center rounded-[4px] border-0 bg-transparent text-muted hover:bg-surface-tint max-md:hidden"
+              onClick={() => setShowNotifications((open) => !open)}
             >
               <Bell size={18} />
-              <i className="absolute top-1.5 right-[7px] h-[5px] w-[5px] rounded-full border border-white bg-notify-dot" />
+              {unread > 0 && (
+                <i className="absolute top-1 right-1 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-danger px-1 text-[8px] font-bold text-white not-italic">
+                  {unread > 9 ? '9+' : unread}
+                </i>
+              )}
             </button>
             <Link
               className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-surface-tint text-[9px] font-bold text-eyebrow"
@@ -249,12 +313,67 @@ export default function DashboardLayout({
             >
               {isAdmin ? 'AD' : isBuyer ? 'BU' : 'SE'}
             </Link>
+            {showNotifications && (
+              <div className="absolute top-[44px] right-0 z-30 max-h-[360px] w-[300px] overflow-y-auto rounded-[4px] border border-line bg-surface p-2.5 shadow-[0_12px_35px_rgba(29,48,37,0.14)]">
+                <div className="mb-2 flex items-center justify-between border-b border-line-soft pb-2">
+                  <b className="text-[10px] text-ink">Notifications</b>
+                  {unread > 0 && (
+                    <button
+                      className="border-0 bg-transparent p-0 text-[9px] font-[650] text-link"
+                      onClick={markAllRead}
+                    >
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="m-0 py-3 text-center text-[9px] text-muted">No notifications yet.</p>
+                ) : (
+                  notifications.map((item) => (
+                    <button
+                      key={item.id}
+                      className={`block w-full border-0 border-b border-line-soft bg-transparent px-1 py-2 text-left last:border-b-0 hover:bg-surface-tint-soft ${
+                        item.read ? 'opacity-70' : ''
+                      }`}
+                      onClick={() => openNotification(item)}
+                    >
+                      <b className="block text-[9px] text-ink-soft">{item.title}</b>
+                      <span className="mt-0.5 block text-[8px] leading-[1.6] text-muted">{item.body}</span>
+                      <small className="mt-1 block text-[7px] text-subtle">{item.date}</small>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         </header>
         <motion.main
           className="mx-auto max-w-[1420px] bg-canvas px-7 pt-[25px] pb-[55px] max-[1000px]:px-5 max-md:px-[13px] max-md:pt-4 max-md:pb-[38px]"
           {...contentEntrance}
         >
+          {user && !user.email_verified && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-line bg-surface-warm px-3 py-2 text-[10px] text-pending">
+              <span>
+                Your email is not verified yet. Verify it to keep your account safe.
+                {verifyNotice && <> {verifyNotice}</>}
+                {verifyDevLink && (
+                  <>
+                    {' '}
+                    <Link to={verifyDevLink} className="font-[680] text-link">
+                      Open verification link (development only)
+                    </Link>
+                  </>
+                )}
+              </span>
+              <button
+                type="button"
+                className="border-0 bg-transparent p-0 text-[10px] font-[680] text-link"
+                onClick={() => void resendVerification()}
+              >
+                Resend verification email
+              </button>
+            </div>
+          )}
           {children}
         </motion.main>
       </div>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import {
   ArrowRight,
@@ -9,8 +10,10 @@ import {
   Search,
   ShoppingBag,
 } from 'lucide-react'
+import { api } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
-import { calculateDemoMatches } from '../utils/matching.ts'
+import { calculateMatches, profileFromRequest } from '../utils/matching.ts'
+import type { BuyerRequest } from '../types/index.ts'
 import AnalyticsView from '../components/dashboard/AnalyticsView.tsx'
 import DashboardLayout from '../components/dashboard/DashboardLayout.tsx'
 import DashPageHeader from '../components/dashboard/DashPageHeader.tsx'
@@ -25,8 +28,29 @@ import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import StatCard from '../components/ui/StatCard.tsx'
 
 function BuyerOverview() {
-  const { offers, saved, listings } = useApp()
-  const recommendations = calculateDemoMatches(listings).slice(0, 3)
+  const { offers, saved, listings, orders } = useApp()
+  const [request, setRequest] = useState<BuyerRequest | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    api<{ items: BuyerRequest[] }>('/api/requests/mine')
+      .then((data) => {
+        if (active) setRequest(data.items.find((item) => item.status === 'open') ?? null)
+      })
+      .catch(() => {
+        if (active) setRequest(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const profile = request ? profileFromRequest(request) : null
+  const recommendations = profile ? calculateMatches(listings, profile).slice(0, 3) : []
 
   return (
     <>
@@ -62,14 +86,14 @@ function BuyerOverview() {
         <StatCard
           icon={<ShoppingBag />}
           label="Purchases"
-          value="5"
+          value={orders.filter((order) => order.status !== 'Cancelled').length}
           trend="Order history"
         />
         <StatCard
           icon={<Heart />}
           label="Saved listings"
           value={saved.length}
-          trend="This browser session"
+          trend="Saved in your account"
         />
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-md:mt-[9px] max-md:grid-cols-1 max-md:gap-[9px]">
@@ -80,7 +104,9 @@ function BuyerOverview() {
                 Suggested materials
               </h2>
               <p className="m-0 text-[9px] leading-[1.7] text-muted">
-                Explore active listings across the marketplace.
+                {request
+                  ? `Matches for your open request: ${request.material}.`
+                  : 'Post a requirement to see supplier matches.'}
               </p>
             </div>
             <Link
@@ -91,14 +117,16 @@ function BuyerOverview() {
             </Link>
           </div>
           <div className="grid">
-            {recommendations.length ? (
-              recommendations.map((match) => (
-                <RecommendationRow key={match.listing.id} match={match} />
-              ))
-            ) : (
-              <p className="m-0 py-4 text-center text-[9px] leading-[1.7] text-muted">
-                No suggested materials yet. Matches appear when listings are available.
+            {loading ? (
+              <p className="m-0 text-[9px] text-muted">Loading…</p>
+            ) : recommendations.length === 0 ? (
+              <p className="m-0 text-[9px] leading-[1.7] text-muted">
+                {request
+                  ? 'No active listing matches your open request yet.'
+                  : 'No open requirement yet. Post one to get ranked supplier matches.'}
               </p>
+            ) : (
+              recommendations.map((match) => <RecommendationRow key={match.listing.id} match={match} />)
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, Heart, MapPin, Package } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -7,6 +7,7 @@ import { useApp } from '../../context/useApp.ts'
 import type { Listing } from '../../types/index.ts'
 import { formatPrice } from '../../utils.ts'
 import { marketplaceLabel, photo } from '../../utils/marketplace.ts'
+import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 
 interface ListingCardProps {
   listing: Listing
@@ -25,7 +26,8 @@ const imageVariants: Variants = {
 
 export default function ListingCard({ listing, horizontal = false }: ListingCardProps) {
   const { t } = useTranslation()
-  const { saved, setSaved } = useApp()
+  const navigate = useNavigate()
+  const { saved, toggleSaved, user } = useApp()
   const prefersReducedMotion = useReducedMotion()
   const isSaved = saved.includes(listing.id)
 
@@ -50,16 +52,14 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
         }`}
         style={{ backgroundColor: listing.color }}
       >
-        <motion.img
-          src={photo(listing.image, 650)}
-          alt={marketplaceLabel(t, listing.name, { id: listing.id })}
-          loading="lazy"
-          className="block h-full w-full object-cover"
-          variants={imageVariants}
-          onError={(e) => {
-            e.currentTarget.style.display = 'none'
-          }}
-        />
+        <motion.div className="h-full w-full" variants={imageVariants}>
+          <ImageWithLoader
+            src={photo(listing.image, 650)}
+            alt={marketplaceLabel(t, listing.name, { id: listing.id })}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        </motion.div>
         <span className="listing-category absolute top-[11px] left-[11px] rounded-[2px] bg-white/[0.94] px-[7px] py-[5px] text-[9px] font-[620] text-forest-dark">
           {marketplaceLabel(t, listing.category, { type: 'category' })}
         </span>
@@ -72,9 +72,11 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
           whileTap={prefersReducedMotion ? undefined : { scale: 0.86 }}
           onClick={(e) => {
             e.preventDefault()
-            setSaved(
-              isSaved ? saved.filter((id) => id !== listing.id) : [...saved, listing.id],
-            )
+            if (!user) {
+              navigate('/login')
+              return
+            }
+            void toggleSaved(listing.id).catch(() => {})
           }}
         >
           <Heart size={17} fill={isSaved ? 'currentColor' : 'none'} />

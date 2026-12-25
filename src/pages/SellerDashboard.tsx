@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, Route, Routes, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Route, Routes } from 'react-router-dom'
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,8 +13,9 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react'
+import { api } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
-import type { Listing, Offer } from '../types/index.ts'
+import type { AnalyticsData, Listing } from '../types/index.ts'
 import { formatPrice } from '../utils.ts'
 import AnalyticsView from '../components/dashboard/AnalyticsView.tsx'
 import DashboardLayout from '../components/dashboard/DashboardLayout.tsx'
@@ -29,7 +30,18 @@ import InlineNotice from '../components/ui/InlineNotice.tsx'
 import MiniChart from '../components/ui/MiniChart.tsx'
 import StatCard from '../components/ui/StatCard.tsx'
 
-function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Offer[] }) {
+function SellerOverview({
+  listings,
+  stats,
+}: {
+  listings: Listing[]
+  stats: AnalyticsData | null
+}) {
+  const { offers, orders } = useApp()
+  const pendingOffers = offers.filter((item) => item.status === 'Pending').length
+  const earnings = orders
+    .filter((order) => order.status !== 'Cancelled')
+    .reduce((sum, order) => sum + (order.total_amount || 0), 0)
   return (
     <>
       <DashPageHeader
@@ -49,29 +61,24 @@ function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Off
         }
       />
       <div className="mb-4 grid grid-cols-4 gap-3 max-md:mb-2.5 max-md:grid-cols-2 max-md:gap-2">
-        <StatCard
-          icon={<Package />}
-          label="Total listings"
-          value={listings.length}
-          trend="Listed supply"
-        />
+        <StatCard icon={<Package />} label="Total listings" value={listings.length} trend="Your supply" />
         <StatCard
           icon={<CheckCircle2 />}
           label="Active listings"
-          value={listings.filter((item) => !item.paused).length}
+          value={listings.filter((item) => item.status === 'active' && !item.paused).length}
           trend="Live now"
         />
         <StatCard
           icon={<HandCoins />}
           label="Pending offers"
-          value={offers.filter((item) => item.status === 'Pending').length}
+          value={pendingOffers}
           trend="Review required"
         />
         <StatCard
           icon={<Wallet />}
-          label="Total earnings"
-          value="৳46,500"
-          trend="Completed orders"
+          label="Total order value"
+          value={`৳${Math.round(earnings).toLocaleString('en-US')}`}
+          trend={`${orders.filter((o) => o.status !== 'Cancelled').length} orders recorded`}
         />
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-md:mt-[9px] max-md:grid-cols-1 max-md:gap-[9px]">
@@ -92,7 +99,7 @@ function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Off
               View all <ArrowRight size={15} />
             </Link>
           </div>
-          <OffersTable rows={offers.slice(0, 4)} compact />
+          <OffersTable rows={offers.slice(0, 4)} compact seller />
         </section>
         <section className="min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">
           <div className="mb-[15px] flex items-start justify-between gap-2.5">
@@ -108,11 +115,12 @@ function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Off
               LIVE
             </span>
           </div>
-          <MiniChart />
+          <MiniChart values={stats?.weekly} />
           <div className="flex justify-between border-t border-line-soft pt-2.5 text-[9px] text-muted">
-            <span>Listing views</span>
+            <span>Listing views (30 days)</span>
             <b className="text-ink-soft">
-              218 <small className="text-[8px] font-[450] text-subtle">views</small>
+              {stats ? stats.views : '…'}{' '}
+              <small className="text-[8px] font-[450] text-subtle">views</small>
             </b>
           </div>
         </section>
@@ -157,10 +165,26 @@ function SellerOverview({ listings, offers }: { listings: Listing[]; offers: Off
 }
 
 function SellerListings() {
-  const { listings, setListings } = useApp()
+  const { myListings, user, setListingPaused, deleteListing } = useApp()
   const [notice, setNotice] = useState('')
-  const nav = useNavigate()
-  const ownListings = listings.slice(0, 8)
+  const [busyId, setBusyId] = useState('')
+  const [search, setSearch] = useState('')
+  const visible = myListings.filter((item) =>
+    `${item.name} ${item.location} ${item.status}`.toLowerCase().includes(search.toLowerCase()),
+  )
+
+  async function run(id: string, action: () => Promise<void>, message: string, name: string) {
+    setBusyId(id)
+    setNotice('')
+    try {
+      await action()
+      setNotice(message.replace('{name}', name))
+    } catch {
+      setNotice('Could not update the listing. Please try again.')
+    } finally {
+      setBusyId('')
+    }
+  }
 
   return (
     <>
@@ -180,14 +204,22 @@ function SellerListings() {
           </Link>
         }
       />
+      {user && user.status !== 'approved' ? (
+        <InlineNotice
+          text="Your seller profile is awaiting administrator verification. You can prepare details now and publish listings after approval."
+          className="mb-3"
+        />
+      ) : null}
       {notice && <InlineNotice text={notice} className="mb-3" />}
       <div className="overflow-hidden rounded-[3px] border border-line bg-surface">
         <div className="flex items-center justify-between gap-3 border-b border-line-soft px-3.5 py-3 max-md:flex-col max-md:items-start">
-          <b className="text-[10px] text-ink-soft">{ownListings.length} listings</b>
+          <b className="text-[10px] text-ink-soft">{visible.length} listings</b>
           <div className="relative flex w-[200px] flex-none items-center max-md:w-full">
             <Search size={15} className="absolute left-[11px] text-subtle" />
             <input
               placeholder="Search my listings"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               className="h-8 w-full rounded-[3px] border border-input-border bg-input pr-3 pl-[34px] text-[9px] text-ink outline-none"
             />
           </div>
@@ -207,17 +239,7 @@ function SellerListings() {
               </tr>
             </thead>
             <tbody>
-              {ownListings.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="border-t border-line-soft px-3 py-9 text-center text-[10px] text-muted"
-                  >
-                    No listings yet. Create your first listing to see it here.
-                  </td>
-                </tr>
-              )}
-              {ownListings.map((item) => (
+              {visible.map((item) => (
                 <tr key={item.id}>
                   <td className="border-t border-line-soft px-3 py-[11px] align-middle text-[9px] text-muted">
                     <Link
@@ -242,52 +264,72 @@ function SellerListings() {
                   <td className="border-t border-line-soft px-3 py-[11px] align-middle text-[9px] text-muted">
                     <span
                       className={`inline-flex rounded-[2px] px-1.5 py-1 text-[8px] whitespace-nowrap ${
-                        item.paused ? 'bg-surface-warm text-pending' : 'bg-surface-tint text-chip-text'
+                        item.status === 'removed'
+                          ? 'bg-danger-soft text-danger'
+                          : item.paused
+                            ? 'bg-surface-warm text-pending'
+                            : 'bg-surface-tint text-chip-text'
                       }`}
                     >
-                      {item.paused ? 'Paused' : 'Active'}
+                      {item.status === 'removed' ? 'Removed' : item.paused ? 'Paused' : 'Active'}
                     </span>
                   </td>
                   <td className="border-t border-line-soft px-3 py-[11px] align-middle text-[9px] text-muted">
-                    <div className="flex gap-1">
-                      <button
-                        title="Edit listing"
-                        className="grid h-[26px] w-[27px] place-items-center rounded-[2px] border border-line bg-surface-tint-soft text-muted hover:border-eyebrow hover:text-link"
-                        onClick={() => {
-                          setNotice(`Editing ${item.name}.`)
-                          nav(`/seller-dashboard/create-listing?id=${item.id}`)
-                        }}
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        title={item.paused ? 'Activate listing' : 'Pause listing'}
-                        className="grid h-[26px] w-[27px] place-items-center rounded-[2px] border border-line bg-surface-tint-soft text-muted hover:border-eyebrow hover:text-link"
-                        onClick={() => {
-                          setListings((rows) =>
-                            rows.map((row) =>
-                              row.id === item.id ? { ...row, paused: !row.paused } : row,
-                            ),
-                          )
-                          setNotice(`${item.name} ${item.paused ? 'activated' : 'paused'}.`)
-                        }}
-                      >
-                        {item.paused ? <Play size={15} /> : <Pause size={15} />}
-                      </button>
-                      <button
-                        title="Delete listing"
-                        className="grid h-[26px] w-[27px] place-items-center rounded-[2px] border border-line bg-surface-tint-soft text-muted hover:border-eyebrow hover:text-link"
-                        onClick={() => {
-                          setListings((rows) => rows.filter((row) => row.id !== item.id))
-                          setNotice(`${item.name} removed from listings.`)
-                        }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
+                    {item.status === 'removed' ? (
+                      <span className="text-[8px] text-subtle">No actions</span>
+                    ) : (
+                      <div className="flex gap-1">
+                        <Link
+                          title="Edit listing"
+                          className="grid h-[26px] w-[27px] place-items-center rounded-[2px] border border-line bg-surface-tint-soft text-muted hover:border-eyebrow hover:text-link"
+                          to={`/seller-dashboard/create-listing?id=${item.id}`}
+                        >
+                          <Pencil size={15} />
+                        </Link>
+                        <button
+                          title={item.paused ? 'Activate listing' : 'Pause listing'}
+                          disabled={busyId === item.id}
+                          className="grid h-[26px] w-[27px] place-items-center rounded-[2px] border border-line bg-surface-tint-soft text-muted hover:border-eyebrow hover:text-link disabled:opacity-50"
+                          onClick={() =>
+                            void run(
+                              item.id,
+                              () => setListingPaused(item.id, !item.paused),
+                              item.paused ? '{name} activated.' : '{name} paused.',
+                              item.name,
+                            )
+                          }
+                        >
+                          {item.paused ? <Play size={15} /> : <Pause size={15} />}
+                        </button>
+                        <button
+                          title="Delete listing"
+                          disabled={busyId === item.id}
+                          className="grid h-[26px] w-[27px] place-items-center rounded-[2px] border border-line bg-surface-tint-soft text-muted hover:border-eyebrow hover:text-link disabled:opacity-50"
+                          onClick={() => {
+                            if (window.confirm(`Remove ${item.name} from the marketplace?`)) {
+                              void run(
+                                item.id,
+                                () => deleteListing(item.id),
+                                '{name} removed from listings.',
+                                item.name,
+                              )
+                            }
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-8 text-center text-[10px] text-muted">
+                    No listings yet. Create your first listing to appear in the marketplace.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -297,8 +339,20 @@ function SellerListings() {
 }
 
 export default function SellerDashboard() {
-  const { listings, offers, setOffers } = useApp()
-  const currentOffers = offers.slice(0, 6)
+  const { myListings, offers } = useApp()
+  const [stats, setStats] = useState<AnalyticsData | null>(null)
+
+  useEffect(() => {
+    let active = true
+    api<AnalyticsData>('/api/analytics')
+      .then((data) => {
+        if (active) setStats(data)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <DashboardLayout type="seller">
@@ -314,7 +368,7 @@ export default function SellerDashboard() {
                 title="Offers received"
                 text="Review and respond to incoming buyer offers."
               />
-              <OffersTable rows={currentOffers} setOffers={setOffers} seller />
+              <OffersTable rows={offers} seller />
             </>
           }
         />
@@ -334,7 +388,7 @@ export default function SellerDashboard() {
         />
         <Route path="analytics" element={<AnalyticsView type="seller" />} />
         <Route path="profile" element={<ProfileSettings type="seller" />} />
-        <Route path="*" element={<SellerOverview listings={listings} offers={currentOffers} />} />
+        <Route path="*" element={<SellerOverview listings={myListings} stats={stats} />} />
       </Routes>
     </DashboardLayout>
   )

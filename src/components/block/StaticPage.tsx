@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { photo } from '../../utils/marketplace.ts'
 import { motion } from 'motion/react'
 import { fadeUp, scaleIn, stagger, staggerProps, useReducedMotion, useScroll, useTransform } from '../../motion/index.tsx'
+import ImageWithLoader from '../ui/ImageWithLoader.tsx'
 
 interface StaticPageProps {
   eyebrow: string
@@ -52,15 +53,16 @@ export default function StaticPage({ eyebrow, title, intro, image, children }: S
           className="relative h-[295px] overflow-hidden rounded-[4px] bg-static-fallback max-md:h-[220px]"
           variants={scaleIn}
         >
-          <motion.img
-            src={photo(image, 1200)}
-            alt="Bangladesh agriculture and natural resources"
-            className="block h-full w-full object-cover"
+          <motion.div
+            className="h-full w-full"
             style={reduce ? undefined : { y: parallaxY, scale: 1.12 }}
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
-          />
+          >
+            <ImageWithLoader
+              src={photo(image, 1200)}
+              alt="Bangladesh agriculture and natural resources"
+              className="h-full w-full object-cover"
+            />
+          </motion.div>
           <span className="absolute right-2.5 bottom-2.5 bg-white/[0.88] px-2 py-1.5 text-[9px] text-forest-dark">
             Notunayon · Bangladesh
           </span>

@@ -1,5 +1,4 @@
-import { useRef } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { fadeIn, revealProps, revealVariants, staggerProps, useReducedMotion, useScroll, useTransform, VIEWPORT } from '../motion/index.tsx'
+import { api } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
 import { marketplaceLabel } from '../utils/marketplace.ts'
 import EnquiryForm from '../components/block/EnquiryForm.tsx'
@@ -28,12 +28,40 @@ import SearchBox from '../components/block/SearchBox.tsx'
 import SupplyMap from '../components/block/SupplyMap.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import EmptyState from '../components/ui/EmptyState.tsx'
+import ImageWithLoader from '../components/ui/ImageWithLoader.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
+
+interface PublicStats {
+  activeListings: number
+  verifiedProducers: number
+  registeredBuyers: number
+  materialsExchangedKg: number
+}
+
+function formatExchanged(kg: number): string {
+  if (kg >= 1000) return `${(kg / 1000).toFixed(1).replace(/\.0$/, '')} MT`
+  return `${Math.round(kg)} kg`
+}
 
 export default function Home() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { listings } = useApp()
+  const [stats, setStats] = useState<PublicStats | null>(null)
+
+  useEffect(() => {
+    let active = true
+    api<PublicStats>('/api/stats')
+      .then((data) => {
+        if (active) setStats(data)
+      })
+      .catch(() => {
+        // Keep the placeholders if the stats call fails.
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const examples =
     i18n.resolvedLanguage === 'bn'
@@ -95,15 +123,16 @@ export default function Home() {
         className="relative min-h-[660px] overflow-hidden bg-hero-bg text-white max-md:min-h-[635px] max-[420px]:min-h-[670px]"
       >
         <motion.div
-          className="absolute inset-0 scale-[1.015] bg-[center_52%] bg-cover"
-          style={{
-            backgroundImage:
-              'url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=88")',
-            ...(reduceMotion ? {} : { y: heroY, scale: heroScale }),
-          }}
-          role="img"
-          aria-label="Lush green farmland in Bangladesh"
-        />
+          className="absolute inset-0"
+          style={reduceMotion ? { scale: 1.015 } : { y: heroY, scale: heroScale }}
+        >
+          <ImageWithLoader
+            src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=88"
+            alt="Lush green farmland in Bangladesh"
+            wrapperClassName="absolute inset-0"
+            className="h-full w-full object-cover object-[center_52%]"
+          />
+        </motion.div>
         <div
           className="absolute inset-0 dark:hidden"
           style={{
@@ -513,12 +542,16 @@ export default function Home() {
         >
           <motion.div
             variants={revealVariants(0, 16)}
-            className="min-h-[350px] bg-cover bg-center max-md:min-h-[240px]"
-            style={{
-              backgroundImage:
-                'url("https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1000&q=85")',
-            }}
-          />
+            className="relative min-h-[350px] overflow-hidden max-md:min-h-[240px]"
+          >
+            <ImageWithLoader
+              src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1000&q=85"
+              alt="Truck supporting agricultural logistics"
+              loading="lazy"
+              wrapperClassName="absolute inset-0 bg-logistics-fallback"
+              className="h-full w-full object-cover"
+            />
+          </motion.div>
           <motion.div
             variants={revealVariants(0, 16)}
             className="flex flex-col items-start justify-center p-[43px] max-md:p-[25px]"
@@ -558,10 +591,10 @@ export default function Home() {
             className="mt-[35px] grid grid-cols-4 border-y border-line max-md:grid-cols-2"
           >
             {[
-              [String(listings.filter((item) => !item.paused).length), 'Active listings'],
-              ['5.2 MT', 'Materials exchanged'],
-              ['18', 'Verified producers'],
-              ['24', 'Registered buyers'],
+              [stats ? String(stats.activeListings) : '…', 'Active listings'],
+              [stats ? formatExchanged(stats.materialsExchangedKg) : '…', 'Materials exchanged'],
+              [stats ? String(stats.verifiedProducers) : '…', 'Verified producers'],
+              [stats ? String(stats.registeredBuyers) : '…', 'Registered buyers'],
             ].map(([value, label], index) => (
               <motion.div
                 variants={revealVariants(0, 12)}

@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, ShoppingBag, Wheat } from 'lucide-react'
+import { errorMessage } from '../api.ts'
 import { useApp } from '../context/useApp.ts'
-import type { DemoUser, UserRole } from '../types/index.ts'
+import { dashboardPathFor } from '../data/constants.ts'
+import type { UserRole } from '../types/index.ts'
 import AuthLayout from '../components/block/AuthLayout.tsx'
 import Button from '../components/ui/Button.tsx'
 import { Field, PasswordField } from '../components/ui/FormFields.tsx'
@@ -11,13 +13,14 @@ import SuccessState from '../components/ui/SuccessState.tsx'
 
 export default function Register() {
   const { t, i18n } = useTranslation()
-  const { setUser } = useApp()
+  const { register } = useApp()
   const navigate = useNavigate()
   const [type, setType] = useState<UserRole | null>(null)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
     if (!form.checkValidity() || !type) {
@@ -25,14 +28,26 @@ export default function Register() {
       return
     }
     const data = new FormData(form)
-    const account: DemoUser = {
-      name: data.get('name')?.toString() || 'Marketplace User',
-      type,
-    }
-    localStorage.setItem('notunayon-demo-user', JSON.stringify(account))
-    setUser(account)
-    setSuccess(true)
+    setSubmitting(true)
     setError('')
+    try {
+      await register({
+        role: type,
+        name: data.get('name')?.toString().trim() || '',
+        business: data.get('business')?.toString().trim() || '',
+        email: data.get('email')?.toString().trim() || '',
+        phone: data.get('phone')?.toString().trim() || '',
+        location: data.get('location')?.toString().trim() || '',
+        industry: data.get('industry')?.toString().trim() || '',
+        materials: data.get('materials')?.toString().trim() || '',
+        password: data.get('password')?.toString() || '',
+      })
+      setSuccess(true)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not create the account.'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -49,8 +64,12 @@ export default function Register() {
       {success ? (
         <SuccessState
           title={t('auth.profileCreated')}
-          text={t('auth.profileStored')}
-          close={() => navigate(`/${type}-dashboard`)}
+          text={
+            type === 'seller'
+              ? 'Your seller profile is pending verification. You can log in now and publish listings once an administrator approves your business.'
+              : t('auth.profileStored')
+          }
+          close={() => navigate(dashboardPathFor(type || 'buyer'))}
         />
       ) : !type ? (
         <div
@@ -188,8 +207,12 @@ export default function Register() {
             />
           </div>
           <p className="-mt-1 min-h-0 text-[10px] text-danger">{error}</p>
-          <Button type="submit">
-            {type === 'buyer' ? t('auth.createBuyer') : t('auth.createSeller')}{' '}
+          <Button type="submit" disabled={submitting}>
+            {submitting
+              ? 'Creating account…'
+              : type === 'buyer'
+                ? t('auth.createBuyer')
+                : t('auth.createSeller')}{' '}
             <ArrowRight size={16} />
           </Button>
           <p className="mt-0.5 mb-0 text-center text-[10px] text-muted">

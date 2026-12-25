@@ -6,6 +6,7 @@ import { Globe, Menu, Moon, Plus, Sun, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useReducedMotion, EASE_OUT, pressTap } from '../../motion/index.tsx'
 import { useApp } from '../../context/useApp.ts'
+import { dashboardPathFor } from '../../data/constants.ts'
 import { changeWebsiteLanguage } from '../../i18n/i18n.ts'
 import { useTheme } from '../../theme/useTheme.ts'
 import { buttonClasses } from '../ui/buttonStyles.ts'
@@ -169,9 +170,9 @@ export default function Navbar() {
 
           <Link
             className="text-[13px] font-[650] text-ink-soft max-md:text-[11px] max-[420px]:text-[9px]"
-            to={user ? `/${user.type}-dashboard` : '/login'}
+            to={user ? dashboardPathFor(user.role) : '/login'}
           >
-            {user ? user.name.split(' ')[0] : t('common.login')}
+            {user ? (user.business || user.name).split(' ')[0] : t('common.login')}
           </Link>
 
           <MotionLink

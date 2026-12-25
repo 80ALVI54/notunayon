@@ -5,6 +5,7 @@ import { photo } from '../utils/marketplace.ts'
 import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import { Field, SelectField } from '../components/ui/FormFields.tsx'
+import ImageWithLoader from '../components/ui/ImageWithLoader.tsx'
 import SuccessState from '../components/ui/SuccessState.tsx'
 import { motion } from 'motion/react'
 import { fadeUp, revealProps, staggerProps } from '../motion/index.tsx'
@@ -46,13 +47,10 @@ export default function Logistics() {
             className="relative h-[305px] overflow-hidden rounded-[4px] bg-logistics-fallback max-md:h-[220px]"
             {...revealProps(0.14, 12)}
           >
-            <img
+            <ImageWithLoader
               src={photo('photo-1601584115197-04ecc0da31d7', 1100)}
               alt="Truck supporting agricultural logistics"
-              className="block h-full w-full object-cover"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none'
-              }}
+              className="h-full w-full object-cover"
             />
             <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-[7px] bg-white/90 p-2 text-[9px] text-forest-dark">
               <Truck /> Local transport connections

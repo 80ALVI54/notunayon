@@ -25,7 +25,7 @@ export default function Footer() {
           </p>
           <div className="flex gap-[7px]">
             <a
-              href="mailto:xyz@gmail.com"
+              href="mailto:hello@notunayon.com"
               aria-label={t('common.email') || 'Email'}
               className="grid h-[30px] w-[30px] place-items-center rounded-[3px] bg-white/[0.08] text-footer-social hover:bg-white/[0.16]"
             >
@@ -33,7 +33,7 @@ export default function Footer() {
             </a>
 
             <a
-              href="tel:+8801700000000"
+              href="tel:+8801900000000"
               aria-label={t('common.phone') || 'Phone'}
               className="grid h-[30px] w-[30px] place-items-center rounded-[3px] bg-white/[0.08] text-footer-social hover:bg-white/[0.16]"
             >
@@ -116,10 +116,10 @@ export default function Footer() {
           </h4>
           <p className="m-0 text-[10px] text-footer-muted">{t('footer.question')}</p>
           <a
-            href="mailto:xyz@gmail.com"
+            href="mailto:hello@notunayon.com"
             className="text-[10px] text-footer-link hover:text-white max-[420px]:text-[9px]"
           >
-            xyz@gmail.com
+            hello@notunayon.com
           </a>
         </motion.div>
       </motion.div>

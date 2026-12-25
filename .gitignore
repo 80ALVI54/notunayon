@@ -24,6 +24,13 @@ dist-ssr
 *.sw?
 .env
 
+# Backend runtime data (SQLite database, WAL files, uploaded images)
+server/data/
+server/uploads/
+*.db
+*.db-wal
+*.db-shm
+
 # Local AI-agent skill files
 /backend/.agents/
 /backend/.claude/

@@ -2,15 +2,17 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
 import { useApp } from '../../context/useApp.ts'
+import { formatPrice } from '../../utils.ts'
 import { marketplaceLabel } from '../../utils/marketplace.ts'
-import { calculateDemoMatches } from '../../utils/matching.ts'
 import { motion } from 'motion/react'
 import { fadeUp, staggerProps } from '../../motion/index.tsx'
 
 export default function MatchingPreview() {
   const { t } = useTranslation()
   const { listings } = useApp()
-  const rows = calculateDemoMatches(listings).slice(0, 3)
+  const rows = listings
+    .filter((item) => !item.paused && item.status !== 'removed')
+    .slice(0, 3)
 
   return (
     <motion.div
@@ -26,20 +28,14 @@ export default function MatchingPreview() {
             <Sparkles size={16} />
           </span>
           <div>
-            <b className="block text-[11px] text-ink">Supplier match preview</b>
+            <b className="block text-[11px] text-ink">Fresh supply preview</b>
             <small className="mt-[3px] block text-[9px] text-muted">
-              {marketplaceLabel(t, 'Rice Husk', { fixed: true })} · 1–5 MT
+              Latest active listings from producers
             </small>
           </div>
         </div>
       </motion.div>
-      {rows.length === 0 && (
-        <p className="m-0 border-b border-line-soft py-3.5 text-[9px] leading-[1.7] text-muted">
-          No supplier matches yet. Matches appear when marketplace listings fit your sourcing
-          profile.
-        </p>
-      )}
-      {rows.map(({ listing, score, distance, reasons }, index) => (
+      {rows.map((listing, index) => (
         <motion.div
           key={listing.id}
           variants={fadeUp}
@@ -54,20 +50,26 @@ export default function MatchingPreview() {
             <div className="min-w-0 flex-1">
               <b className="block text-[11px] text-ink">{listing.seller}</b>
               <span className="mt-[3px] block text-[9px] text-muted">
-                {marketplaceLabel(t, listing.name, { id: listing.id })} · {listing.location} ·{' '}
-                {distance}
+                {marketplaceLabel(t, listing.name, { id: listing.id })} · {listing.location}
               </span>
-              <small className="mt-1 block text-[9px] text-eyebrow">{reasons[0]}</small>
+              <small className="mt-1 block text-[9px] text-eyebrow">
+                {formatPrice(listing.price, listing.unit)}
+              </small>
             </div>
-            <strong className="text-right text-[14px] text-link">
-              {score}%
-              <small className="block text-[8px] font-medium text-subtle">fit score</small>
-            </strong>
           </Link>
         </motion.div>
       ))}
+      {rows.length === 0 ? (
+        <motion.p
+          className="my-[13px] mb-0 text-[9px] leading-[1.7] text-muted"
+          variants={fadeUp}
+        >
+          No active listings yet.
+        </motion.p>
+      ) : null}
       <motion.p className="mt-[13px] mb-0 text-[9px] leading-[1.7] text-muted" variants={fadeUp}>
-        Match score reflects material compatibility, distance, available volume, and listed price.
+        Post a sourcing requirement in your buyer workspace to rank suppliers by material,
+        location, quantity, price, and condition.
       </motion.p>
     </motion.div>
   )
