@@ -22,6 +22,8 @@ import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import EmptyState from '../components/ui/EmptyState.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
+import { motion } from 'motion/react'
+import { fadeUp, revealProps, staggerProps } from '../motion/index.tsx'
 
 function Spec({ title, value }: { title: string; value: string }) {
   return (
@@ -67,17 +69,20 @@ export default function ListingDetails() {
   return (
     <main className="min-h-[65vh] bg-canvas pt-[31px] pb-[85px] max-md:pb-[60px]">
       <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
-        <Link
-          className="mb-5 inline-flex items-center gap-[7px] text-[11px] text-muted hover:text-link"
-          to="/marketplace"
-        >
-          <ArrowLeft size={16} /> Back to marketplace
-        </Link>
+        <motion.div {...revealProps(0, 8)}>
+          <Link
+            className="mb-5 inline-flex items-center gap-[7px] text-[11px] text-muted hover:text-link"
+            to="/marketplace"
+          >
+            <ArrowLeft size={16} /> Back to marketplace
+          </Link>
+        </motion.div>
         <div className="grid grid-cols-[minmax(0,1fr)_348px] items-start gap-[31px] max-md:grid-cols-1 max-md:gap-0">
           <div className="detail-main">
-            <div
+            <motion.div
               className="relative h-[440px] overflow-hidden rounded-[4px] bg-media-fallback max-md:h-[300px]"
               style={{ backgroundColor: listing.color }}
+              {...revealProps(0.06, 14)}
             >
               <img
                 src={photo(listing.image, 1200)}
@@ -87,8 +92,8 @@ export default function ListingDetails() {
                   e.currentTarget.style.display = 'none'
                 }}
               />
-            </div>
-            <div className="border-b border-line py-[25px]">
+            </motion.div>
+            <motion.div className="border-b border-line py-[25px]" {...revealProps(0.12)}>
               <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
                 About this material
               </span>
@@ -98,8 +103,8 @@ export default function ListingDetails() {
               <p className="mb-0 max-w-[720px] text-[12px] leading-[1.7] text-muted">
                 {listing.description}
               </p>
-            </div>
-            <div className="border-b border-line py-[25px]">
+            </motion.div>
+            <motion.div className="border-b border-line py-[25px]" {...revealProps(0.18)}>
               <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
                 Listing information
               </span>
@@ -122,8 +127,11 @@ export default function ListingDetails() {
                 directly by the seller; buyers are encouraged to confirm batch condition before
                 pickup.
               </p>
-            </div>
-            <div className="flex items-center gap-[11px] border-b border-line py-[25px]">
+            </motion.div>
+            <motion.div
+              className="flex items-center gap-[11px] border-b border-line py-[25px]"
+              {...revealProps(0.24)}
+            >
               <div className="grid h-[43px] w-[43px] place-items-center rounded-full bg-surface-tint text-eyebrow">
                 <Sprout />
               </div>
@@ -139,9 +147,12 @@ export default function ListingDetails() {
                 </p>
               </div>
               <BadgeCheck size={21} className="ml-auto text-eyebrow" />
-            </div>
+            </motion.div>
           </div>
-          <aside className="sticky top-[128px] rounded-[4px] border border-line bg-surface p-[22px] max-md:static max-md:row-start-1 max-md:mb-4 max-md:p-[17px]">
+          <motion.aside
+            className="sticky top-[128px] rounded-[4px] border border-line bg-surface p-[22px] max-md:static max-md:row-start-1 max-md:mb-4 max-md:p-[17px]"
+            {...revealProps(0.09, 16)}
+          >
             <span className="text-[9px] tracking-[0.08em] text-muted uppercase">
               {marketplaceLabel(t, listing.category, { type: 'category' })}
             </span>
@@ -202,20 +213,27 @@ export default function ListingDetails() {
                 Agree on pricing, pickup, and payment directly with the seller.
               </span>
             </div>
-          </aside>
+          </motion.aside>
         </div>
         {similar.length > 0 && (
           <section className="pt-[66px] max-md:pt-[45px]">
-            <SectionHeading
-              eyebrow="Similar materials"
-              title="Explore related listings"
-              titleClassName="!text-[30px]"
-            />
-            <div className="grid grid-cols-3 gap-[17px] max-[1000px]:grid-cols-2 max-md:gap-2.5">
+            <motion.div {...revealProps(0, 14)}>
+              <SectionHeading
+                eyebrow="Similar materials"
+                title="Explore related listings"
+                titleClassName="!text-[30px]"
+              />
+            </motion.div>
+            <motion.div
+              className="grid grid-cols-3 gap-[17px] max-[1000px]:grid-cols-2 max-md:gap-2.5"
+              {...staggerProps(0.07, 0.06)}
+            >
               {similar.map((item) => (
-                <ListingCard key={item.id} listing={item} />
+                <motion.div key={item.id} variants={fadeUp} className="min-w-0">
+                  <ListingCard listing={item} />
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </section>
         )}
       </div>

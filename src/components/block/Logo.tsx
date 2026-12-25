@@ -14,13 +14,13 @@ export default function Logo({ light = false, footerBrand = false, compact = fal
   return (
     <Link
       to="/"
-      className={`inline-flex shrink-0 items-center gap-[9px] ${
+      className={`group inline-flex shrink-0 items-center gap-[9px] ${
         light ? 'text-footer-text' : 'text-accent'
       }`}
       aria-label="Notunayon home"
     >
       <span
-        className={`grid place-items-center rounded-[10px_10px_10px_3px] ${
+        className={`grid place-items-center rounded-[10px_10px_10px_3px] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:-rotate-6 ${
           compact ? 'h-[34px] w-[34px]' : 'h-[38px] w-[38px] max-md:h-[34px] max-md:w-[34px]'
         } ${
           light

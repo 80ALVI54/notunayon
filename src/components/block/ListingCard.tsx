@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, Heart, MapPin, Package } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useReducedMotion, EASE_OUT, type Variants } from '../../motion/index.tsx'
 import { useApp } from '../../context/useApp.ts'
 import type { Listing } from '../../types/index.ts'
 import { formatPrice } from '../../utils.ts'
@@ -11,18 +13,33 @@ interface ListingCardProps {
   horizontal?: boolean
 }
 
+const cardVariants: Variants = {
+  rest: { y: 0 },
+  hover: { y: -3, transition: { duration: 0.22, ease: EASE_OUT } },
+}
+
+const imageVariants: Variants = {
+  rest: { scale: 1 },
+  hover: { scale: 1.05, transition: { duration: 0.42, ease: EASE_OUT } },
+}
+
 export default function ListingCard({ listing, horizontal = false }: ListingCardProps) {
   const { t } = useTranslation()
   const { saved, setSaved } = useApp()
+  const prefersReducedMotion = useReducedMotion()
   const isSaved = saved.includes(listing.id)
 
   return (
-    <article
-      className={`group overflow-hidden rounded-[4px] border border-line bg-surface transition duration-150 ease-out hover:-translate-y-[3px] hover:shadow-[0_12px_35px_rgba(29,48,37,0.08)] dark:hover:shadow-none ${
+    <motion.article
+      className={`group overflow-hidden rounded-[4px] border border-line bg-surface transition-shadow duration-150 ease-out hover:shadow-[0_12px_35px_rgba(29,48,37,0.08)] dark:hover:shadow-none ${
         horizontal
           ? 'grid grid-cols-[190px_1fr] max-md:grid-cols-[110px_1fr] max-[420px]:grid-cols-[92px_1fr]'
           : ''
       }`}
+      variants={cardVariants}
+      initial="rest"
+      animate="rest"
+      whileHover={prefersReducedMotion ? undefined : 'hover'}
     >
       <Link
         to={`/marketplace/${listing.id}`}
@@ -33,11 +50,12 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
         }`}
         style={{ backgroundColor: listing.color }}
       >
-        <img
+        <motion.img
           src={photo(listing.image, 650)}
           alt={marketplaceLabel(t, listing.name, { id: listing.id })}
           loading="lazy"
-          className="block h-full w-full object-cover transition duration-350 group-hover:scale-[1.03]"
+          className="block h-full w-full object-cover"
+          variants={imageVariants}
           onError={(e) => {
             e.currentTarget.style.display = 'none'
           }}
@@ -45,12 +63,13 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
         <span className="listing-category absolute top-[11px] left-[11px] rounded-[2px] bg-white/[0.94] px-[7px] py-[5px] text-[9px] font-[620] text-forest-dark">
           {marketplaceLabel(t, listing.category, { type: 'category' })}
         </span>
-        <button
+        <motion.button
           className={`absolute top-2.5 right-2.5 grid h-[31px] w-[31px] place-items-center rounded-full border-0 bg-white hover:text-heart ${
             isSaved ? 'text-heart' : 'text-forest-dark'
           }`}
           type="button"
           aria-label={isSaved ? t('common.save') : t('marketplace.save')}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.86 }}
           onClick={(e) => {
             e.preventDefault()
             setSaved(
@@ -59,7 +78,7 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
           }}
         >
           <Heart size={17} fill={isSaved ? 'currentColor' : 'none'} />
-        </button>
+        </motion.button>
       </Link>
       <div
         className={
@@ -107,6 +126,6 @@ export default function ListingCard({ listing, horizontal = false }: ListingCard
           {t('common.view')} {t('common.more')} <ArrowUpRight size={15} />
         </Link>
       </div>
-    </article>
+    </motion.article>
   )
 }

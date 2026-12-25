@@ -4,6 +4,8 @@ import { Sparkles } from 'lucide-react'
 import { useApp } from '../../context/useApp.ts'
 import { marketplaceLabel } from '../../utils/marketplace.ts'
 import { calculateDemoMatches } from '../../utils/matching.ts'
+import { motion } from 'motion/react'
+import { fadeUp, staggerProps } from '../../motion/index.tsx'
 
 export default function MatchingPreview() {
   const { t } = useTranslation()
@@ -11,8 +13,14 @@ export default function MatchingPreview() {
   const rows = calculateDemoMatches(listings).slice(0, 3)
 
   return (
-    <div className="rounded-[5px] border border-line bg-surface p-5 shadow-[0_9px_26px_rgba(28,57,38,0.05)] dark:shadow-none">
-      <div className="flex items-center justify-between border-b border-line-soft pb-3.5">
+    <motion.div
+      className="rounded-[5px] border border-line bg-surface p-5 shadow-[0_9px_26px_rgba(28,57,38,0.05)] dark:shadow-none"
+      {...staggerProps(0.06, 0.03)}
+    >
+      <motion.div
+        className="flex items-center justify-between border-b border-line-soft pb-3.5"
+        variants={fadeUp}
+      >
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-[4px] bg-ochre-soft text-ochre">
             <Sparkles size={16} />
@@ -24,31 +32,37 @@ export default function MatchingPreview() {
             </small>
           </div>
         </div>
-      </div>
+      </motion.div>
       {rows.map(({ listing, score, distance, reasons }, index) => (
-        <Link
-          className="flex items-center gap-[11px] border-b border-line-soft py-3.5"
-          to={`/marketplace/${listing.id}`}
+        <motion.div
           key={listing.id}
+          variants={fadeUp}
+          whileHover={{ x: 3 }}
+          transition={{ duration: 0.2 }}
         >
-          <div className="font-serif text-[15px] text-subtle">0{index + 1}</div>
-          <div className="min-w-0 flex-1">
-            <b className="block text-[11px] text-ink">{listing.seller}</b>
-            <span className="mt-[3px] block text-[9px] text-muted">
-              {marketplaceLabel(t, listing.name, { id: listing.id })} · {listing.location} ·{' '}
-              {distance}
-            </span>
-            <small className="mt-1 block text-[9px] text-eyebrow">{reasons[0]}</small>
-          </div>
-          <strong className="text-right text-[14px] text-link">
-            {score}%
-            <small className="block text-[8px] font-medium text-subtle">fit score</small>
-          </strong>
-        </Link>
+          <Link
+            className="flex items-center gap-[11px] border-b border-line-soft py-3.5"
+            to={`/marketplace/${listing.id}`}
+          >
+            <div className="font-serif text-[15px] text-subtle">0{index + 1}</div>
+            <div className="min-w-0 flex-1">
+              <b className="block text-[11px] text-ink">{listing.seller}</b>
+              <span className="mt-[3px] block text-[9px] text-muted">
+                {marketplaceLabel(t, listing.name, { id: listing.id })} · {listing.location} ·{' '}
+                {distance}
+              </span>
+              <small className="mt-1 block text-[9px] text-eyebrow">{reasons[0]}</small>
+            </div>
+            <strong className="text-right text-[14px] text-link">
+              {score}%
+              <small className="block text-[8px] font-medium text-subtle">fit score</small>
+            </strong>
+          </Link>
+        </motion.div>
       ))}
-      <p className="mt-[13px] mb-0 text-[9px] leading-[1.7] text-muted">
+      <motion.p className="mt-[13px] mb-0 text-[9px] leading-[1.7] text-muted" variants={fadeUp}>
         Match score reflects material compatibility, distance, available volume, and listed price.
-      </p>
-    </div>
+      </motion.p>
+    </motion.div>
   )
 }

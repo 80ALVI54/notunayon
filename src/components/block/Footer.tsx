@@ -1,15 +1,24 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Mail, MessageCircle, Phone } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useReducedMotion, fadeUp, staggerProps, revealProps } from '../../motion/index.tsx'
 import Logo from './Logo.tsx'
 
 export default function Footer() {
   const { t } = useTranslation()
+  const reduce = useReducedMotion()
+  const containerProps = reduce ? {} : staggerProps(0.09)
+  const itemProps = reduce ? {} : { variants: fadeUp }
+  const bottomProps = reduce ? {} : revealProps(0.1)
 
   return (
     <footer className="bg-forest-deep pt-[49px] text-footer-text">
-      <div className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-[1.5fr_1fr_1fr_1.3fr] gap-[45px] pb-[39px] max-[1000px]:w-[min(100%-42px,850px)] max-[1000px]:gap-[25px] max-md:w-[calc(100%-36px)] max-md:grid-cols-2 max-md:gap-x-5 max-md:gap-y-[27px] max-[420px]:w-[calc(100%-28px)] max-[420px]:gap-x-3 max-[420px]:gap-y-[22px]">
-        <div className="max-md:col-span-2">
+      <motion.div
+        className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-[1.5fr_1fr_1fr_1.3fr] gap-[45px] pb-[39px] max-[1000px]:w-[min(100%-42px,850px)] max-[1000px]:gap-[25px] max-md:w-[calc(100%-36px)] max-md:grid-cols-2 max-md:gap-x-5 max-md:gap-y-[27px] max-[420px]:w-[calc(100%-28px)] max-[420px]:gap-x-3 max-[420px]:gap-y-[22px]"
+        {...containerProps}
+      >
+        <motion.div className="max-md:col-span-2" {...itemProps}>
           <Logo light footerBrand />
           <p className="my-[15px] max-w-[280px] text-[11px] leading-[1.7] text-footer-muted">
             {t('footer.tagline')}
@@ -39,9 +48,9 @@ export default function Footer() {
               <MessageCircle size={17} />
             </Link>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col items-start gap-[9px] max-[420px]:min-w-0">
+        <motion.div className="flex flex-col items-start gap-[9px] max-[420px]:min-w-0" {...itemProps}>
           <h4 className="mt-1 mb-1.5 text-[11px] font-[670] tracking-[0.015em] text-footer-heading">
             {t('common.marketplace')}
           </h4>
@@ -69,9 +78,9 @@ export default function Footer() {
           >
             {t('footer.transport')}
           </Link>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col items-start gap-[9px] max-[420px]:min-w-0">
+        <motion.div className="flex flex-col items-start gap-[9px] max-[420px]:min-w-0" {...itemProps}>
           <h4 className="mt-1 mb-1.5 text-[11px] font-[670] tracking-[0.015em] text-footer-heading">
             {t('common.company') || t('common.about')}
           </h4>
@@ -99,9 +108,9 @@ export default function Footer() {
           >
             {t('common.login')}
           </Link>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col items-start gap-[9px] max-[420px]:min-w-0">
+        <motion.div className="flex flex-col items-start gap-[9px] max-[420px]:min-w-0" {...itemProps}>
           <h4 className="mt-1 mb-1.5 text-[11px] font-[670] tracking-[0.015em] text-footer-heading">
             {t('footer.getInTouch')}
           </h4>
@@ -112,12 +121,15 @@ export default function Footer() {
           >
             xyz@gmail.com
           </a>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
-      <div className="mx-auto flex w-[min(1190px,calc(100%-64px))] justify-between gap-5 border-t border-white/[0.12] py-[15px] pb-[17px] text-[9px] text-footer-subtle max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:gap-[7px] max-md:text-[10px] max-[420px]:w-[calc(100%-28px)]">
+      <motion.div
+        className="mx-auto flex w-[min(1190px,calc(100%-64px))] justify-between gap-5 border-t border-white/[0.12] py-[15px] pb-[17px] text-[9px] text-footer-subtle max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:gap-[7px] max-md:text-[10px] max-[420px]:w-[calc(100%-28px)]"
+        {...bottomProps}
+      >
         <span>{t('footer.copyright')}</span>
-      </div>
+      </motion.div>
     </footer>
   )
 }

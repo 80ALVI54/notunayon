@@ -5,6 +5,8 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { ArrowRight, MapPin } from 'lucide-react'
 import { marketplaceLabel } from '../../utils/marketplace.ts'
+import { motion } from 'motion/react'
+import { fadeIn, fadeUp, staggerProps, VIEWPORT } from '../../motion/index.tsx'
 
 interface SupplySpot {
   city: string
@@ -124,18 +126,39 @@ export default function SupplyMap() {
   }, [navigate])
 
   return (
-    <div className="grid min-h-[405px] grid-cols-[35%_65%] overflow-hidden rounded-[5px] border border-line bg-surface-tint-soft max-md:grid-cols-1">
-      <div className="flex flex-col items-start justify-center p-[39px] max-md:px-6 max-md:pt-6 max-md:pb-2">
-        <span className="inline-flex items-center gap-[7px] text-[9px] font-[760] tracking-[0.11em] text-eyebrow">
+    <motion.div
+      className="grid min-h-[405px] grid-cols-[35%_65%] overflow-hidden rounded-[5px] border border-line bg-surface-tint-soft max-md:grid-cols-1"
+      variants={fadeIn}
+      initial="hidden"
+      whileInView="visible"
+      viewport={VIEWPORT}
+    >
+      <motion.div
+        className="flex flex-col items-start justify-center p-[39px] max-md:px-6 max-md:pt-6 max-md:pb-2"
+        {...staggerProps(0.07, 0.05)}
+      >
+        <motion.span
+          className="inline-flex items-center gap-[7px] text-[9px] font-[760] tracking-[0.11em] text-eyebrow"
+          variants={fadeUp}
+        >
           <MapPin size={15} /> SUPPLY AREAS
-        </span>
-        <h3 className="mt-[18px] mb-[9px] font-serif text-[29px] leading-[1.16] font-medium tracking-[-0.035em] text-ink max-md:mt-2.5 max-md:text-[24px]">
+        </motion.span>
+        <motion.h3
+          className="mt-[18px] mb-[9px] font-serif text-[29px] leading-[1.16] font-medium tracking-[-0.035em] text-ink max-md:mt-2.5 max-md:text-[24px]"
+          variants={fadeUp}
+        >
           Local by-products, across regions.
-        </h3>
-        <p className="m-0 text-[12px] leading-[1.7] text-muted max-md:text-[11px]">
+        </motion.h3>
+        <motion.p
+          className="m-0 text-[12px] leading-[1.7] text-muted max-md:text-[11px]"
+          variants={fadeUp}
+        >
           Explore regional collection areas and available material types.
-        </p>
-        <div className="my-[23px] grid gap-[11px] text-[10px] text-muted max-md:my-[13px] max-md:grid-cols-[repeat(3,auto)] max-md:gap-2 max-[420px]:grid-cols-2">
+        </motion.p>
+        <motion.div
+          className="my-[23px] grid gap-[11px] text-[10px] text-muted max-md:my-[13px] max-md:grid-cols-[repeat(3,auto)] max-md:gap-2 max-[420px]:grid-cols-2"
+          variants={fadeUp}
+        >
           <span className="flex items-center gap-[9px] max-md:text-[8px]">
             <i className="inline-block h-[7px] w-[7px] rounded-full bg-sage-pin" /> Farm supply
           </span>
@@ -147,14 +170,16 @@ export default function SupplyMap() {
             <i className="inline-block h-[7px] w-[7px] rounded-full bg-chart-highlight" />{' '}
             {marketplaceLabel(t, 'Crop residues', { type: 'category' })}
           </span>
-        </div>
-        <Link
-          to="/marketplace"
-          className="inline-flex items-center gap-[7px] text-[12px] font-[680] text-link hover:text-link-hover max-md:mb-[13px]"
-        >
-          Browse all locations <ArrowRight size={16} />
-        </Link>
-      </div>
+        </motion.div>
+        <motion.div variants={fadeUp}>
+          <Link
+            to="/marketplace"
+            className="inline-flex items-center gap-[7px] text-[12px] font-[680] text-link hover:text-link-hover max-md:mb-[13px]"
+          >
+            Browse all locations <ArrowRight size={16} />
+          </Link>
+        </motion.div>
+      </motion.div>
       <div className="relative isolate z-0 min-h-[405px] overflow-hidden bg-surface-map max-md:min-h-[340px]">
         <div
           ref={mapContainerRef}
@@ -162,6 +187,6 @@ export default function SupplyMap() {
           aria-label="OpenStreetMap showing supply areas in Bangladesh"
         />
       </div>
-    </div>
+    </motion.div>
   )
 }

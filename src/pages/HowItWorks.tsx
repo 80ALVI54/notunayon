@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
 import StaticPage from '../components/block/StaticPage.tsx'
+import { motion } from 'motion/react'
+import { fadeUp, staggerProps } from '../motion/index.tsx'
 
 export default function HowItWorks() {
   const { t, i18n } = useTranslation()
@@ -60,11 +62,15 @@ export default function HowItWorks() {
       intro={t('home.processText')}
       image="photo-1464226184884-fa280b87c399"
     >
-      <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2 max-md:gap-[9px]">
+      <motion.div
+        className="grid grid-cols-4 gap-4 max-md:grid-cols-2 max-md:gap-[9px]"
+        {...staggerProps(0.07, 0.05)}
+      >
         {steps.map(([num, title, text]) => (
-          <article
+          <motion.article
             className="border-t-2 border-line-strong bg-surface-tint-soft p-[22px] max-md:p-4"
             key={num}
+            variants={fadeUp}
           >
             <span className="font-serif text-[22px] text-eyebrow">{num}</span>
             <div>
@@ -73,11 +79,14 @@ export default function HowItWorks() {
               </h3>
               <p className="m-0 text-[11px] leading-[1.7] text-muted">{text}</p>
             </div>
-          </article>
+          </motion.article>
         ))}
-      </div>
-      <div className="mt-[22px] grid grid-cols-2 gap-[15px] max-md:grid-cols-1">
-        <div className="border border-line bg-surface p-[21px]">
+      </motion.div>
+      <motion.div
+        className="mt-[22px] grid grid-cols-2 gap-[15px] max-md:grid-cols-1"
+        {...staggerProps(0.09, 0.05)}
+      >
+        <motion.div className="border border-line bg-surface p-[21px]" variants={fadeUp}>
           <h3 className="mb-1 text-[15px] font-semibold tracking-[-0.035em] text-ink">
             {bn ? 'উৎপাদকদের জন্য' : 'For producers'}
           </h3>
@@ -92,8 +101,8 @@ export default function HowItWorks() {
           >
             {bn ? 'তালিকা তৈরি শুরু করুন' : 'Start listing supply'} <ArrowRight size={15} />
           </Link>
-        </div>
-        <div className="border border-line bg-surface p-[21px]">
+        </motion.div>
+        <motion.div className="border border-line bg-surface p-[21px]" variants={fadeUp}>
           <h3 className="mb-1 text-[15px] font-semibold tracking-[-0.035em] text-ink">
             {bn ? 'ক্রেতাদের জন্য' : 'For buyers'}
           </h3>
@@ -108,8 +117,8 @@ export default function HowItWorks() {
           >
             {t('footer.browse')} <ArrowRight size={15} />
           </Link>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </StaticPage>
   )
 }

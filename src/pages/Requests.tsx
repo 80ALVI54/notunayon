@@ -7,6 +7,8 @@ import RequestCard from '../components/block/RequestCard.tsx'
 import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import EmptyState from '../components/ui/EmptyState.tsx'
+import { motion } from 'motion/react'
+import { fadeUp, revealProps, staggerProps } from '../motion/index.tsx'
 
 export default function Requests() {
   const { requests } = useApp()
@@ -24,7 +26,10 @@ export default function Requests() {
 
   return (
     <main className="min-h-[65vh] bg-canvas pt-[54px] pb-[85px] max-md:pt-[38px] max-md:pb-[60px]">
-      <div className="mx-auto mb-8 flex w-[min(1190px,calc(100%-64px))] items-end justify-between gap-[22px] max-[1000px]:w-[min(100%-42px,850px)] max-md:mb-[22px] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:items-start max-[420px]:w-[calc(100%-28px)]">
+      <motion.div
+        className="mx-auto mb-8 flex w-[min(1190px,calc(100%-64px))] items-end justify-between gap-[22px] max-[1000px]:w-[min(100%-42px,850px)] max-md:mb-[22px] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:items-start max-[420px]:w-[calc(100%-28px)]"
+        {...revealProps(0, 16)}
+      >
         <div>
           <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
             Buyer requests
@@ -42,9 +47,12 @@ export default function Requests() {
         >
           <Plus size={16} /> Post a requirement
         </Link>
-      </div>
+      </motion.div>
       <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
-        <div className="mb-[19px] flex gap-2.5 max-md:flex-col">
+        <motion.div
+          className="mb-[19px] flex gap-2.5 max-md:flex-col"
+          {...revealProps(0.06, 12)}
+        >
           <div className="relative flex flex-1 items-center">
             <Search size={17} className="absolute left-[11px] text-subtle" />
             <input
@@ -71,12 +79,14 @@ export default function Requests() {
               className="pointer-events-none absolute right-2.5 text-subtle"
             />
           </div>
-        </div>
-        <div className="grid gap-[9px]">
+        </motion.div>
+        <motion.div className="grid gap-[9px]" {...staggerProps(0.06, 0.06)}>
           {visible.map((request) => (
-            <RequestCard key={request.id} request={request} />
+            <motion.div key={request.id} variants={fadeUp} className="min-w-0">
+              <RequestCard request={request} />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
         {visible.length === 0 && (
           <EmptyState
             icon={<ClipboardList />}

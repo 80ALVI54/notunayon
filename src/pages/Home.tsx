@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,8 @@ import {
   Truck,
   Wheat,
 } from 'lucide-react'
+import { motion } from 'motion/react'
+import { fadeIn, revealProps, revealVariants, staggerProps, useReducedMotion, useScroll, useTransform, VIEWPORT } from '../motion/index.tsx'
 import { useApp } from '../context/useApp.ts'
 import { marketplaceLabel } from '../utils/marketplace.ts'
 import EnquiryForm from '../components/block/EnquiryForm.tsx'
@@ -48,6 +51,15 @@ export default function Home() {
 
   const fresh = listings.filter((item) => !item.paused).slice(0, 6)
 
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const reduceMotion = useReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  })
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, 55])
+  const heroScale = useTransform(scrollYProgress, [0, 1], [1.015, 1.055])
+
   const processSteps: Array<[ReactNode, string, string, string]> = [
     [
       <ClipboardList />,
@@ -77,12 +89,16 @@ export default function Home() {
 
   return (
     <main>
-      <section className="relative min-h-[660px] overflow-hidden bg-hero-bg text-white max-md:min-h-[635px] max-[420px]:min-h-[670px]">
-        <div
+      <section
+        ref={sectionRef}
+        className="relative min-h-[660px] overflow-hidden bg-hero-bg text-white max-md:min-h-[635px] max-[420px]:min-h-[670px]"
+      >
+        <motion.div
           className="absolute inset-0 scale-[1.015] bg-[center_52%] bg-cover"
           style={{
             backgroundImage:
               'url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2200&q=88")',
+            ...(reduceMotion ? {} : { y: heroY, scale: heroScale }),
           }}
           role="img"
           aria-label="Lush green farmland in Bangladesh"
@@ -103,26 +119,38 @@ export default function Home() {
         />
         <div className="relative mx-auto flex min-h-[660px] w-[min(1190px,calc(100%-64px))] flex-col justify-center pt-[38px] pb-[49px] max-[1000px]:w-[min(100%-42px,850px)] max-md:min-h-[635px] max-md:w-[calc(100%-36px)] max-md:pt-7 max-md:pb-[35px] max-[420px]:min-h-[670px] max-[420px]:w-[calc(100%-28px)]">
           <div className="max-w-[680px] pb-[35px]">
-            <span className="inline-flex items-center gap-[9px] text-[11px] font-[650] tracking-[0.075em] text-hero-kicker uppercase max-md:text-[9px]">
+            <motion.span
+              {...revealProps(0.04)}
+              className="inline-flex items-center gap-[9px] text-[11px] font-[650] tracking-[0.075em] text-hero-kicker uppercase max-md:text-[9px]"
+            >
               <span className="h-[7px] w-[7px] rounded-full bg-hero-dot shadow-[0_0_0_4px_rgba(200,225,164,0.16)]" />{' '}
               {t('home.kicker')}
-            </span>
-            <h1 className="mt-[18px] mb-[17px] max-w-[670px] font-serif text-[clamp(43px,5.3vw,68px)] leading-[1.04] font-medium tracking-[-0.048em] text-white normal-case max-md:max-w-[580px] max-md:text-[clamp(43px,10vw,60px)] max-[420px]:text-[43px]">
+            </motion.span>
+            <motion.h1
+              {...revealProps(0.1)}
+              className="mt-[18px] mb-[17px] max-w-[670px] font-serif text-[clamp(43px,5.3vw,68px)] leading-[1.04] font-medium tracking-[-0.048em] text-white normal-case max-md:max-w-[580px] max-md:text-[clamp(43px,10vw,60px)] max-[420px]:text-[43px]"
+            >
               {t('home.title')}
-            </h1>
-            <p className="m-0 max-w-[540px] text-[16px] leading-[1.7] text-white/[0.82] max-md:text-[13px]">
+            </motion.h1>
+            <motion.p
+              {...revealProps(0.16)}
+              className="m-0 max-w-[540px] text-[16px] leading-[1.7] text-white/[0.82] max-md:text-[13px]"
+            >
               {t('home.subtitle')}
-            </p>
-            <div className="mt-[27px] flex flex-wrap gap-[11px]">
+            </motion.p>
+            <motion.div {...revealProps(0.22)} className="mt-[27px] flex flex-wrap gap-[11px]">
               <Link className={buttonClasses({ variant: 'light' })} to="/marketplace">
                 {t('home.findMaterials')} <ArrowRight size={17} />
               </Link>
               <Link className={buttonClasses({ variant: 'outline-light' })} to="/register">
                 {t('home.listByProducts')}
               </Link>
-            </div>
+            </motion.div>
           </div>
-          <div className="w-[min(760px,100%)] rounded-[5px] border border-line bg-surface px-[18px] pt-[17px] pb-[14px] text-ink shadow-[0_15px_44px_rgba(0,0,0,0.19)] max-md:p-[13px] max-[420px]:mt-[3px]">
+          <motion.div
+            {...revealProps(0.3)}
+            className="w-[min(760px,100%)] rounded-[5px] border border-line bg-surface px-[18px] pt-[17px] pb-[14px] text-ink shadow-[0_15px_44px_rgba(0,0,0,0.19)] max-md:p-[13px] max-[420px]:mt-[3px]"
+          >
             <div className="mb-2.5 flex items-center justify-between">
               <span className="inline-flex items-center gap-[9px] text-[10px] font-[650] tracking-[0.075em] text-muted uppercase">
                 <Sparkles size={16} className="text-ochre" /> Smart material search
@@ -133,42 +161,71 @@ export default function Home() {
                 navigate(`/marketplace${query ? `?q=${encodeURIComponent(query)}` : ''}`)
               }
             />
-            <div className="flex flex-wrap items-center gap-[7px] pt-3 max-md:gap-[5px]">
-              <span className="mr-0.5 text-[10px] text-subtle">Try</span>
+            <motion.div
+              {...staggerProps(0.06, 0.36)}
+              className="flex flex-wrap items-center gap-[7px] pt-3 max-md:gap-[5px]"
+            >
+              <motion.span variants={revealVariants(0, 8)} className="mr-0.5 text-[10px] text-subtle">
+                Try
+              </motion.span>
               {examples.map((item) => (
-                <button
+                <motion.button
                   key={item}
+                  variants={revealVariants(0, 8)}
                   className="rounded-[3px] border border-line bg-surface-tint px-2 py-[5px] text-[10px] text-chip-text hover:border-eyebrow hover:text-accent max-md:text-[8px]"
                   onClick={() => navigate(`/marketplace?q=${encodeURIComponent(item)}`)}
                 >
                   {item}
-                </button>
+                </motion.button>
               ))}
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
       </section>
 
       <section className="border-b border-line bg-surface-band">
-        <div className="mx-auto flex min-h-[68px] w-[min(1190px,calc(100%-64px))] items-center justify-between gap-4 text-[11px] text-muted max-[1000px]:w-[min(100%-42px,850px)] max-md:min-h-auto max-md:w-[calc(100%-36px)] max-md:flex-wrap max-md:justify-start max-md:gap-x-[18px] max-md:gap-y-3 max-md:py-[15px] max-[420px]:w-[calc(100%-28px)]">
-          <span className="tracking-[0.04em] max-md:w-full">Connecting Bangladesh’s</span>
-          <div className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]">
+        <motion.div
+          {...staggerProps(0.06, 0)}
+          className="mx-auto flex min-h-[68px] w-[min(1190px,calc(100%-64px))] items-center justify-between gap-4 text-[11px] text-muted max-[1000px]:w-[min(100%-42px,850px)] max-md:min-h-auto max-md:w-[calc(100%-36px)] max-md:flex-wrap max-md:justify-start max-md:gap-x-[18px] max-md:gap-y-3 max-md:py-[15px] max-[420px]:w-[calc(100%-28px)]"
+        >
+          <motion.span variants={revealVariants(0, 14)} className="tracking-[0.04em] max-md:w-full">
+            Connecting Bangladesh’s
+          </motion.span>
+          <motion.div
+            variants={revealVariants(0, 14)}
+            className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]"
+          >
             <Wheat size={18} className="text-eyebrow" /> Producers
-          </div>
-          <div className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]">
+          </motion.div>
+          <motion.div
+            variants={revealVariants(0, 14)}
+            className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]"
+          >
             <Recycle size={18} className="text-eyebrow" /> Circular businesses
-          </div>
-          <div className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]">
+          </motion.div>
+          <motion.div
+            variants={revealVariants(0, 14)}
+            className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]"
+          >
             <Truck size={18} className="text-eyebrow" /> Local logistics
-          </div>
-          <div className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]">
+          </motion.div>
+          <motion.div
+            variants={revealVariants(0, 14)}
+            className="flex items-center gap-2 text-[12px] font-[620] text-ink-soft max-md:text-[10px]"
+          >
             <Sprout size={18} className="text-eyebrow" /> Resource innovators
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       <section className="bg-canvas py-[91px] max-md:py-[62px]" id="discover">
-        <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
+        <motion.div
+          variants={fadeIn}
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT}
+          className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]"
+        >
           <SectionHeading
             eyebrow="Find supply around you"
             title="A better way to source local materials."
@@ -183,12 +240,18 @@ export default function Home() {
             }
           />
           <SupplyMap />
-        </div>
+        </motion.div>
       </section>
 
       <section className="bg-canvas pt-0.5 pb-[83px] max-md:pb-[55px]">
-        <div className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-2 gap-5 max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-md:gap-3 max-[420px]:w-[calc(100%-28px)]">
-          <article className="relative min-h-[379px] overflow-hidden rounded-[5px] border border-line bg-surface-tint px-[35px] py-[34px] max-md:min-h-0 max-md:p-[25px]">
+        <motion.div
+          {...staggerProps(0.12, 0)}
+          className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-2 gap-5 max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-md:gap-3 max-[420px]:w-[calc(100%-28px)]"
+        >
+          <motion.article
+            variants={revealVariants(0, 18)}
+            className="relative min-h-[379px] overflow-hidden rounded-[5px] border border-line bg-surface-tint px-[35px] py-[34px] max-md:min-h-0 max-md:p-[25px]"
+          >
             <span className="mb-[25px] grid h-11 w-11 place-items-center rounded-[4px] bg-sage-fill text-eyebrow max-md:mb-4">
               <Wheat size={24} />
             </span>
@@ -223,11 +286,17 @@ export default function Home() {
             >
               List your by-products <ArrowRight size={17} />
             </Link>
-            <div className="absolute -right-[15px] -bottom-7 -rotate-[15deg] text-eyebrow/10">
+            <motion.div
+              {...revealProps(0.14, 0)}
+              className="absolute -right-[15px] -bottom-7 -rotate-[15deg] text-eyebrow/10"
+            >
               <Sprout size={150} />
-            </div>
-          </article>
-          <article className="relative min-h-[379px] overflow-hidden rounded-[5px] border border-line bg-surface-sand px-[35px] py-[34px] max-md:min-h-0 max-md:p-[25px]">
+            </motion.div>
+          </motion.article>
+          <motion.article
+            variants={revealVariants(0, 18)}
+            className="relative min-h-[379px] overflow-hidden rounded-[5px] border border-line bg-surface-sand px-[35px] py-[34px] max-md:min-h-0 max-md:p-[25px]"
+          >
             <span className="mb-[25px] grid h-11 w-11 place-items-center rounded-[4px] bg-ochre-soft text-ochre max-md:mb-4">
               <Boxes size={24} />
             </span>
@@ -258,30 +327,41 @@ export default function Home() {
             >
               Browse materials <ArrowRight size={17} />
             </Link>
-          </article>
-        </div>
+          </motion.article>
+        </motion.div>
       </section>
 
       <section className="bg-surface-cream pt-[67px] pb-[91px] max-md:py-[62px]" id="listings">
         <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
-          <SectionHeading
-            eyebrow="Fresh on the market"
-            title="By-products with new potential."
-            text="Recent listings from farms, mills, and cooperatives around the country."
-            action={
-              <Link
-                className="inline-flex items-center gap-[7px] text-[12px] font-[680] text-link hover:text-link-hover max-md:mt-[18px] max-md:text-[10px] max-md:whitespace-nowrap max-[420px]:mt-3"
-                to="/marketplace"
-              >
-                View all materials <ArrowRight size={16} />
-              </Link>
-            }
-          />
-          <div className="grid grid-cols-3 gap-[17px] max-[1000px]:grid-cols-2 max-md:gap-2.5">
+          <motion.div {...revealProps()}>
+            <SectionHeading
+              eyebrow="Fresh on the market"
+              title="By-products with new potential."
+              text="Recent listings from farms, mills, and cooperatives around the country."
+              action={
+                <Link
+                  className="inline-flex items-center gap-[7px] text-[12px] font-[680] text-link hover:text-link-hover max-md:mt-[18px] max-md:text-[10px] max-md:whitespace-nowrap max-[420px]:mt-3"
+                  to="/marketplace"
+                >
+                  View all materials <ArrowRight size={16} />
+                </Link>
+              }
+            />
+          </motion.div>
+          <motion.div
+            {...staggerProps(0.07, 0)}
+            className="grid grid-cols-3 gap-[17px] max-[1000px]:grid-cols-2 max-md:gap-2.5"
+          >
             {fresh.map((item) => (
-              <ListingCard key={item.id} listing={item} />
+              <motion.div
+                key={item.id}
+                variants={revealVariants(0, 16)}
+                className="[&>article]:h-full"
+              >
+                <ListingCard listing={item} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
           <p className="mt-5 mb-0 flex items-start gap-[7px] text-[10px] leading-[1.7] text-subtle">
             <CircleHelp size={15} className="mt-px shrink-0" /> Listed prices and availability are
             updated directly by producers.
@@ -290,8 +370,11 @@ export default function Home() {
       </section>
 
       <section className="bg-forest-section py-[45px] text-white max-md:py-8">
-        <div className="mx-auto flex w-[min(1190px,calc(100%-64px))] items-center justify-between gap-[22px] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:items-start max-[420px]:w-[calc(100%-28px)]">
-          <div>
+        <motion.div
+          {...staggerProps(0.1, 0)}
+          className="mx-auto flex w-[min(1190px,calc(100%-64px))] items-center justify-between gap-[22px] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:items-start max-[420px]:w-[calc(100%-28px)]"
+        >
+          <motion.div variants={revealVariants(0, 16)}>
             <span className="text-[10px] font-[760] tracking-[0.13em] text-kicker-sage uppercase">
               Buyer requests
             </span>
@@ -301,23 +384,31 @@ export default function Home() {
             <p className="m-0 text-[12px] leading-[1.7] text-white/[0.72]">
               See what businesses are sourcing or post a requirement of your own.
             </p>
-          </div>
-          <Link className={buttonClasses({ variant: 'light' })} to="/requests">
-            Explore buyer requests <ArrowRight size={17} />
-          </Link>
-        </div>
+          </motion.div>
+          <motion.div variants={revealVariants(0, 16)}>
+            <Link className={buttonClasses({ variant: 'light' })} to="/requests">
+              Explore buyer requests <ArrowRight size={17} />
+            </Link>
+          </motion.div>
+        </motion.div>
       </section>
 
       <section className="bg-canvas py-[91px] max-md:py-[62px]" id="how-it-works">
         <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
-          <SectionHeading
-            eyebrow="Straightforward by design"
-            title="A simple path from supply to use."
-            text="Notunayon helps people find one another. Buyers and sellers agree on the details directly."
-          />
-          <div className="grid grid-cols-4 gap-4 pt-1 max-md:grid-cols-2 max-md:gap-[9px]">
+          <motion.div {...revealProps()}>
+            <SectionHeading
+              eyebrow="Straightforward by design"
+              title="A simple path from supply to use."
+              text="Notunayon helps people find one another. Buyers and sellers agree on the details directly."
+            />
+          </motion.div>
+          <motion.div
+            {...staggerProps(0.08, 0)}
+            className="grid grid-cols-4 gap-4 pt-1 max-md:grid-cols-2 max-md:gap-[9px]"
+          >
             {processSteps.map(([icon, no, title, text]) => (
-              <div
+              <motion.div
+                variants={revealVariants(0, 14)}
                 className="relative min-h-[204px] border-t border-line bg-surface-subtle p-[22px] max-md:min-h-[183px] max-md:p-4"
                 key={no}
               >
@@ -331,15 +422,18 @@ export default function Home() {
                   {title}
                 </h3>
                 <p className="m-0 text-[11px] leading-[1.65] text-muted">{text}</p>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
       <section className="bg-surface-band py-[75px] max-md:py-[58px]">
-        <div className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-[0.87fr_1.13fr] items-center gap-[55px] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-md:gap-[25px] max-[420px]:w-[calc(100%-28px)]">
-          <div>
+        <motion.div
+          {...staggerProps(0.12, 0)}
+          className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-[0.87fr_1.13fr] items-center gap-[55px] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-md:gap-[25px] max-[420px]:w-[calc(100%-28px)]"
+        >
+          <motion.div variants={revealVariants(0, 18)}>
             <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
               Thoughtful supplier discovery
             </span>
@@ -356,14 +450,19 @@ export default function Home() {
             >
               Explore supplier matching <ArrowRight size={16} />
             </Link>
-          </div>
-          <MatchingPreview />
-        </div>
+          </motion.div>
+          <motion.div variants={revealVariants(0, 18)}>
+            <MatchingPreview />
+          </motion.div>
+        </motion.div>
       </section>
 
       <section className="bg-canvas py-[91px] max-md:py-[62px] max-md:pb-14">
-        <div className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-[0.82fr_1.18fr] items-start gap-16 max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-md:gap-[25px] max-[420px]:w-[calc(100%-28px)]">
-          <div className="pt-[22px] max-md:pt-0">
+        <motion.div
+          {...staggerProps(0.12, 0)}
+          className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-[0.82fr_1.18fr] items-start gap-16 max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-md:gap-[25px] max-[420px]:w-[calc(100%-28px)]"
+        >
+          <motion.div variants={revealVariants(0, 18)} className="pt-[22px] max-md:pt-0">
             <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
               Supply desk
             </span>
@@ -386,21 +485,30 @@ export default function Home() {
                 <CheckCircle2 size={18} className="text-eyebrow" /> Connect with matched suppliers
               </span>
             </div>
-          </div>
-          <EnquiryForm />
-        </div>
+          </motion.div>
+          <motion.div variants={revealVariants(0, 18)}>
+            <EnquiryForm />
+          </motion.div>
+        </motion.div>
       </section>
 
       <section className="bg-canvas pt-[30px] pb-20 max-md:pb-14">
-        <div className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-2 overflow-hidden rounded-[5px] border border-line bg-surface-tint-soft max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-[420px]:w-[calc(100%-28px)]">
-          <div
+        <motion.div
+          {...staggerProps(0.12, 0)}
+          className="mx-auto grid w-[min(1190px,calc(100%-64px))] grid-cols-2 overflow-hidden rounded-[5px] border border-line bg-surface-tint-soft max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-md:grid-cols-1 max-[420px]:w-[calc(100%-28px)]"
+        >
+          <motion.div
+            variants={revealVariants(0, 16)}
             className="min-h-[350px] bg-cover bg-center max-md:min-h-[240px]"
             style={{
               backgroundImage:
                 'url("https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1000&q=85")',
             }}
           />
-          <div className="flex flex-col items-start justify-center p-[43px] max-md:p-[25px]">
+          <motion.div
+            variants={revealVariants(0, 16)}
+            className="flex flex-col items-start justify-center p-[43px] max-md:p-[25px]"
+          >
             <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
               Moving resources forward
             </span>
@@ -414,13 +522,13 @@ export default function Home() {
             <Link className={buttonClasses({ variant: 'outline-dark' })} to="/logistics">
               Explore logistics <ArrowRight size={17} />
             </Link>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       <section className="bg-surface-band pt-[65px] pb-[74px]">
         <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
-          <div className="text-center">
+          <motion.div {...revealProps()} className="text-center">
             <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
               Circular agriculture in motion
             </span>
@@ -430,15 +538,19 @@ export default function Home() {
             <p className="m-0 text-[11px] leading-[1.7] text-muted">
               Active exchange metrics across producers, buyers, and regional logistics partners.
             </p>
-          </div>
-          <div className="mt-[35px] grid grid-cols-4 border-y border-line max-md:grid-cols-2">
+          </motion.div>
+          <motion.div
+            {...staggerProps(0.08, 0.05)}
+            className="mt-[35px] grid grid-cols-4 border-y border-line max-md:grid-cols-2"
+          >
             {[
               ['12', 'Active listings'],
               ['5.2 MT', 'Materials exchanged'],
               ['18', 'Verified producers'],
               ['24', 'Registered buyers'],
             ].map(([value, label], index) => (
-              <div
+              <motion.div
+                variants={revealVariants(0, 12)}
                 key={label}
                 className={`flex flex-col items-center px-2.5 py-[22px] ${
                   index < 3 ? 'border-r border-line' : ''
@@ -448,9 +560,9 @@ export default function Home() {
               >
                 <strong className="font-serif text-[29px] font-medium text-accent">{value}</strong>
                 <span className="mt-1 text-center text-[10px] text-muted">{label}</span>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
     </main>

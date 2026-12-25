@@ -31,6 +31,8 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../context/useApp.ts'
 import { changeWebsiteLanguage } from '../../i18n/i18n.ts'
+import { motion } from 'motion/react'
+import { fadeIn, revealProps, useReducedMotion } from '../../motion/index.tsx'
 import { useTheme } from '../../theme/useTheme.ts'
 import type { DashboardRole } from '../../types/index.ts'
 import Logo from '../block/Logo.tsx'
@@ -51,6 +53,7 @@ export default function DashboardLayout({
   const suffix = path.replace(dashboardPath, '') || '/'
   const { setUser } = useApp()
   const navigate = useNavigate()
+  const prefersReducedMotion = useReducedMotion()
 
   const isSeller = type === 'seller'
   const isBuyer = type === 'buyer'
@@ -117,6 +120,10 @@ export default function DashboardLayout({
   const activeMenuLabel =
     menus.find((item) => item[1] === `${dashboardPath}${suffix === '/' ? '' : suffix}`)?.[0] ||
     (suffix === '/create-listing' ? t('dashboard.createListing') : t('dashboard.workspace'))
+
+  const contentEntrance = prefersReducedMotion
+    ? { variants: fadeIn, initial: 'hidden' as const, animate: 'visible' as const }
+    : revealProps(0, 12)
 
   return (
     <div className="min-h-screen bg-surface-alt text-ink">
@@ -244,9 +251,12 @@ export default function DashboardLayout({
             </Link>
           </div>
         </header>
-        <main className="mx-auto max-w-[1420px] bg-canvas px-7 pt-[25px] pb-[55px] max-[1000px]:px-5 max-md:px-[13px] max-md:pt-4 max-md:pb-[38px]">
+        <motion.main
+          className="mx-auto max-w-[1420px] bg-canvas px-7 pt-[25px] pb-[55px] max-[1000px]:px-5 max-md:px-[13px] max-md:pt-4 max-md:pb-[38px]"
+          {...contentEntrance}
+        >
           {children}
-        </main>
+        </motion.main>
       </div>
     </div>
   )

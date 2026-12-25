@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Boxes, ChevronDown, MapPin } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { useReducedMotion, EASE_OUT } from '../../motion/index.tsx'
 import type { BuyerRequest } from '../../types/index.ts'
 import { marketplaceLabel } from '../../utils/marketplace.ts'
 import { buttonClasses } from '../ui/buttonStyles.ts'
 
 export default function RequestCard({ request }: { request: BuyerRequest }) {
   const { t } = useTranslation()
+  const prefersReducedMotion = useReducedMotion()
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -57,34 +60,53 @@ export default function RequestCard({ request }: { request: BuyerRequest }) {
           })}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? 'Hide details' : 'View request'} <ChevronDown size={16} />
+          {expanded ? 'Hide details' : 'View request'}{' '}
+          <motion.span
+            className="inline-flex"
+            animate={{ rotate: expanded ? 180 : 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: EASE_OUT }}
+          >
+            <ChevronDown size={16} />
+          </motion.span>
         </button>
       </div>
-      {expanded && (
-        <div className="mt-3.5 ml-[54px] flex items-center justify-between border-t border-line-soft pt-[11px] text-[10px] text-muted max-md:ml-0 max-md:flex-col max-md:items-start max-md:gap-2.5">
-          <span>
-            <b className="text-ink-soft">Preferred condition:</b> {request.condition}
-            {request.deliveryDate && (
-              <>
-                {' '}
-                · <b className="text-ink-soft">Delivery date:</b> {request.deliveryDate}
-              </>
-            )}
-            {request.requirements && (
-              <>
-                {' '}
-                · <b className="text-ink-soft">Additional needs:</b> {request.requirements}
-              </>
-            )}
-          </span>
-          <Link
-            className="inline-flex items-center gap-[7px] text-[12px] font-[680] text-link hover:text-link-hover"
-            to="/login"
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            className="overflow-hidden"
+            initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={
+              prefersReducedMotion ? { duration: 0 } : { duration: 0.3, ease: EASE_OUT }
+            }
           >
-            Contact buyer <ArrowRight size={15} />
-          </Link>
-        </div>
-      )}
+            <div className="mt-3.5 ml-[54px] flex items-center justify-between border-t border-line-soft pt-[11px] text-[10px] text-muted max-md:ml-0 max-md:flex-col max-md:items-start max-md:gap-2.5">
+              <span>
+                <b className="text-ink-soft">Preferred condition:</b> {request.condition}
+                {request.deliveryDate && (
+                  <>
+                    {' '}
+                    · <b className="text-ink-soft">Delivery date:</b> {request.deliveryDate}
+                  </>
+                )}
+                {request.requirements && (
+                  <>
+                    {' '}
+                    · <b className="text-ink-soft">Additional needs:</b> {request.requirements}
+                  </>
+                )}
+              </span>
+              <Link
+                className="inline-flex items-center gap-[7px] text-[12px] font-[680] text-link hover:text-link-hover"
+                to="/login"
+              >
+                Contact buyer <ArrowRight size={15} />
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </article>
   )
 }

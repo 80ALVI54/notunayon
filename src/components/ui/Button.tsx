@@ -1,7 +1,11 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { HTMLMotionProps } from 'motion/react'
+import type { ReactNode } from 'react'
+import { motion } from 'motion/react'
+import { useReducedMotion } from '../../motion/index.tsx'
+import { liftHover, pressTap } from '../../motion/index.tsx'
 import { buttonClasses, type ButtonSize, type ButtonVariant } from './buttonStyles.ts'
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
   children: ReactNode
   variant?: ButtonVariant
   size?: ButtonSize
@@ -15,9 +19,15 @@ export default function Button({
   className = '',
   ...props
 }: ButtonProps) {
+  const prefersReducedMotion = useReducedMotion()
   return (
-    <button className={buttonClasses({ variant, size, className })} {...props}>
+    <motion.button
+      className={buttonClasses({ variant, size, className })}
+      whileHover={prefersReducedMotion ? undefined : liftHover}
+      whileTap={prefersReducedMotion ? undefined : pressTap}
+      {...props}
+    >
       {children}
-    </button>
+    </motion.button>
   )
 }

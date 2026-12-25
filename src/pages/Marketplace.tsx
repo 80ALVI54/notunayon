@@ -22,6 +22,8 @@ import SearchBox from '../components/block/SearchBox.tsx'
 import Button from '../components/ui/Button.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
 import EmptyState from '../components/ui/EmptyState.tsx'
+import { motion } from 'motion/react'
+import { fadeUp, revealProps, staggerProps } from '../motion/index.tsx'
 
 interface FilterSelectProps {
   title: string
@@ -119,7 +121,10 @@ export default function Marketplace() {
 
   return (
     <main className="min-h-[65vh] bg-canvas pt-[54px] pb-[85px] max-md:pt-[38px] max-md:pb-[60px]">
-      <div className="mx-auto mb-8 flex w-[min(1190px,calc(100%-64px))] items-end justify-between gap-[22px] max-[1000px]:w-[min(100%-42px,850px)] max-md:mb-[22px] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:items-start max-[420px]:w-[calc(100%-28px)]">
+      <motion.div
+        className="mx-auto mb-8 flex w-[min(1190px,calc(100%-64px))] items-end justify-between gap-[22px] max-[1000px]:w-[min(100%-42px,850px)] max-md:mb-[22px] max-md:w-[calc(100%-36px)] max-md:flex-col max-md:items-start max-[420px]:w-[calc(100%-28px)]"
+        {...revealProps(0, 16)}
+      >
         <div>
           <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
             {t('marketplace.eyebrow')}
@@ -134,9 +139,12 @@ export default function Marketplace() {
         <Link className={buttonClasses({ variant: 'solid', className: 'shrink-0' })} to="/register">
           {t('common.listByProduct')} <Plus size={17} />
         </Link>
-      </div>
+      </motion.div>
       <div className="mx-auto w-[min(1190px,calc(100%-64px))] max-[1000px]:w-[min(100%-42px,850px)] max-md:w-[calc(100%-36px)] max-[420px]:w-[calc(100%-28px)]">
-        <div className="mb-[27px] flex items-center gap-[15px] max-md:flex-col max-md:items-start max-md:gap-[9px]">
+        <motion.div
+          className="mb-[27px] flex items-center gap-[15px] max-md:flex-col max-md:items-start max-md:gap-[9px]"
+          {...revealProps(0.06, 12)}
+        >
           <SearchBox
             key={location.search}
             initialValue={query}
@@ -147,12 +155,13 @@ export default function Marketplace() {
           <span className="inline-flex items-center gap-1.5 text-[10px] whitespace-nowrap text-muted max-md:text-[9px]">
             <ShieldCheck size={15} className="text-eyebrow" /> {t('common.demoListingsOnly')}
           </span>
-        </div>
+        </motion.div>
         <div className="grid grid-cols-[235px_1fr] items-start gap-[25px] max-[1000px]:grid-cols-[205px_1fr] max-[1000px]:gap-[15px] max-md:block">
-          <aside
+          <motion.aside
             className={`rounded-[4px] border border-line bg-surface-subtle p-[17px] max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:left-auto max-md:z-40 max-md:w-[min(330px,88vw)] max-md:overflow-y-auto max-md:p-[22px] max-md:shadow-[-10px_0_35px_rgba(0,0,0,0.14)] ${
               filtersOpen ? 'max-md:block' : 'max-md:hidden'
             }`}
+            {...revealProps(0.1, 10)}
           >
             <div className="mb-[17px] flex items-center justify-between border-line">
               <h3 className="m-0 flex items-center gap-[7px] text-[13px] font-semibold tracking-[-0.03em] text-ink">
@@ -248,9 +257,12 @@ export default function Marketplace() {
             >
               {t('marketplace.showListings', { count: result.length })}
             </button>
-          </aside>
+          </motion.aside>
           <section>
-            <div className="mb-[13px] flex min-h-[42px] items-center justify-between max-[420px]:items-start max-[420px]:gap-2">
+            <motion.div
+              className="mb-[13px] flex min-h-[42px] items-center justify-between max-[420px]:items-start max-[420px]:gap-2"
+              {...revealProps(0.08, 10)}
+            >
               <div className="flex items-center gap-[13px] max-md:gap-2">
                 <button
                   className="hidden items-center gap-[5px] rounded-[3px] border-0 bg-surface-tint px-2 py-1.5 text-[9px] text-chip-text max-md:inline-flex"
@@ -310,7 +322,7 @@ export default function Marketplace() {
                   </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
             {(query || activeCount > 0) && (
               <div className="mb-3 flex gap-[7px]">
                 {query && (
@@ -332,15 +344,18 @@ export default function Marketplace() {
               </div>
             )}
             {result.length ? (
-              <div
+              <motion.div
                 className={`grid gap-[17px] max-md:gap-2.5 ${
                   listView ? 'grid-cols-1' : 'grid-cols-3 max-[1000px]:grid-cols-2'
                 }`}
+                {...staggerProps(0.06, 0.08)}
               >
                 {result.map((item) => (
-                  <ListingCard key={item.id} listing={item} horizontal={listView} />
+                  <motion.div key={item.id} variants={fadeUp} className="min-w-0">
+                    <ListingCard listing={item} horizontal={listView} />
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
             ) : (
               <EmptyState
                 icon={<Search />}

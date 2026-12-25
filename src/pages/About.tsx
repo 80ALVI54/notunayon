@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Check, Sprout } from 'lucide-react'
 import StaticPage from '../components/block/StaticPage.tsx'
+import { motion } from 'motion/react'
+import { fadeUp, staggerProps } from '../motion/index.tsx'
 
 export default function About() {
   const { t, i18n } = useTranslation()
@@ -33,8 +35,11 @@ export default function About() {
       }
       image="photo-1500382017468-9049fed747ef"
     >
-      <div className="grid grid-cols-[1.2fr_0.8fr] items-center gap-12 max-md:grid-cols-1 max-md:gap-[15px]">
-        <div>
+      <motion.div
+        className="grid grid-cols-[1.2fr_0.8fr] items-center gap-12 max-md:grid-cols-1 max-md:gap-[15px]"
+        {...staggerProps(0.1, 0.04)}
+      >
+        <motion.div variants={fadeUp}>
           <span className="text-[10px] font-[760] tracking-[0.13em] text-eyebrow uppercase">
             {bn ? 'সমস্যা' : 'The challenge'}
           </span>
@@ -53,8 +58,8 @@ export default function About() {
               ? 'সরবরাহ স্থান, মৌসুম, গুণমান ও পরিমাণ অনুযায়ী বদলায়। পরিষ্কার তথ্য ও ব্যবহারিক আলোচনা সুযোগ দেখাতে সহায়তা করে।'
               : 'Supply can vary by location, season, quality, and quantity. Clear discovery and practical conversations can help participants explore opportunities without assuming that every material suits every use.'}
           </p>
-        </div>
-        <div className="bg-forest-section p-7 text-mission-text">
+        </motion.div>
+        <motion.div className="bg-forest-section p-7 text-mission-text" variants={fadeUp}>
           <Sprout size={28} className="mb-5 text-mission-icon" />
           <span className="text-[10px] font-[760] tracking-[0.13em] text-kicker-sage uppercase">
             {bn ? 'আমাদের লক্ষ্য' : 'Our mission'}
@@ -69,11 +74,14 @@ export default function About() {
               ? 'আমাদের মূলনীতি: ব্যবহারিক সংযোগ, স্বচ্ছ তালিকা ও দায়িত্বশীল ব্যবহার।'
               : 'Our values: practical connections, transparent listings, and responsible material use.'}
           </p>
-        </div>
-      </div>
-      <div className="mt-[46px] grid grid-cols-3 gap-[19px] max-md:mt-[25px] max-md:grid-cols-1 max-md:gap-2">
+        </motion.div>
+      </motion.div>
+      <motion.div
+        className="mt-[46px] grid grid-cols-3 gap-[19px] max-md:mt-[25px] max-md:grid-cols-1 max-md:gap-2"
+        {...staggerProps(0.08, 0.06)}
+      >
         {values.map(([title, text]) => (
-          <div key={title} className="bg-surface-subtle p-5">
+          <motion.div key={title} className="bg-surface-subtle p-5" variants={fadeUp}>
             <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-tint text-eyebrow">
               <Check size={17} />
             </span>
@@ -81,9 +89,9 @@ export default function About() {
               {title}
             </h3>
             <p className="m-0 text-[10px] leading-[1.7] text-muted">{text}</p>
-          </div>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
     </StaticPage>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bot, RotateCcw, Sprout, X } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useReducedMotion } from '../../motion/index.tsx'
 import type { ChatMessageItem } from '../../types/index.ts'
 import ChatInput from './ChatInput.tsx'
 import ChatMessage, { TypingIndicator } from './ChatMessage.tsx'
@@ -24,20 +26,21 @@ export default function ChatWindow({
   onSend,
 }: ChatWindowProps) {
   const { t } = useTranslation()
+  const prefersReducedMotion = useReducedMotion()
   const conversationRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (open && conversationRef.current) {
       conversationRef.current.scrollTo({
         top: conversationRef.current.scrollHeight,
-        behavior: 'smooth',
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
       })
     }
-  }, [open, messages, typing])
+  }, [open, messages, typing, prefersReducedMotion])
 
   return (
     <section
-      className={`absolute right-0 bottom-[72px] flex h-[min(610px,calc(100dvh-112px))] min-h-[390px] w-[min(390px,calc(100vw-32px))] origin-bottom-right flex-col overflow-hidden rounded-[9px] border border-line bg-chat-bg shadow-[0_20px_58px_rgba(17,42,27,0.24)] transition-[opacity,transform,visibility] duration-200 motion-reduce:transition-none max-[600px]:fixed max-[600px]:right-2.5 max-[600px]:bottom-[calc(77px+env(safe-area-inset-bottom))] max-[600px]:h-[min(620px,calc(100dvh-102px-env(safe-area-inset-bottom)))] max-[600px]:min-h-[340px] max-[600px]:w-[calc(100vw-20px)] max-[600px]:rounded-[8px] ${
+      className={`absolute right-0 bottom-[72px] flex h-[min(610px,calc(100dvh-112px))] min-h-[390px] w-[min(390px,calc(100vw-32px))] origin-bottom-right flex-col overflow-hidden rounded-[9px] border border-line bg-chat-bg shadow-[0_20px_58px_rgba(17,42,27,0.24)] transition-[opacity,translate,scale,visibility] duration-200 motion-reduce:transition-none max-[600px]:fixed max-[600px]:right-2.5 max-[600px]:bottom-[calc(77px+env(safe-area-inset-bottom))] max-[600px]:h-[min(620px,calc(100dvh-102px-env(safe-area-inset-bottom)))] max-[600px]:min-h-[340px] max-[600px]:w-[calc(100vw-20px)] max-[600px]:rounded-[8px] ${
         open
           ? 'visible pointer-events-auto translate-y-0 scale-100 opacity-100'
           : 'invisible pointer-events-none translate-y-[15px] scale-[0.98] opacity-0'
@@ -59,24 +62,28 @@ export default function ChatWindow({
           </small>
         </div>
         <div className="flex items-center gap-[3px]">
-          <button
+          <motion.button
             type="button"
             onClick={onClear}
             aria-label={t('chatbot.clear')}
             title={t('chatbot.clear')}
             className="grid h-[33px] w-[33px] place-items-center rounded-[4px] border-0 bg-transparent text-white/[0.86] hover:bg-white/[0.12] hover:text-white focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-sage-ring"
+            whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
           >
             <RotateCcw size={16} />
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
             title={t('common.close')}
             className="grid h-[33px] w-[33px] place-items-center rounded-[4px] border-0 bg-transparent text-white/[0.86] hover:bg-white/[0.12] hover:text-white focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-sage-ring"
+            whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
           >
             <X size={18} />
-          </button>
+          </motion.button>
         </div>
       </header>
 
