@@ -5,6 +5,7 @@ import { useApp } from '../../context/useApp.ts'
 import type { Listing, MatchResult } from '../../types/index.ts'
 import { marketplaceLabel, photo } from '../../utils/marketplace.ts'
 import { calculateDemoMatches } from '../../utils/matching.ts'
+import EmptyState from '../ui/EmptyState.tsx'
 import DashPageHeader from './DashPageHeader.tsx'
 
 interface RecommendationCardProps {
@@ -140,11 +141,19 @@ export default function RecommendationsView() {
           quantity act as required filters before scoring.
         </p>
       </div>
-      <div className="grid gap-2.5">
-        {matches.map(({ listing, ...match }) => (
-          <RecommendationCard key={listing.id} listing={listing} match={match} />
-        ))}
-      </div>
+      {matches.length ? (
+        <div className="grid gap-2.5">
+          {matches.map(({ listing, ...match }) => (
+            <RecommendationCard key={listing.id} listing={listing} match={match} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={<Sparkles />}
+          title="No supplier matches yet"
+          text="Recommendations appear when marketplace listings match your sourcing profile."
+        />
+      )}
     </>
   )
 }

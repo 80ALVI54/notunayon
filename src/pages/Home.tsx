@@ -27,6 +27,7 @@ import MatchingPreview from '../components/block/MatchingPreview.tsx'
 import SearchBox from '../components/block/SearchBox.tsx'
 import SupplyMap from '../components/block/SupplyMap.tsx'
 import { buttonClasses } from '../components/ui/buttonStyles.ts'
+import EmptyState from '../components/ui/EmptyState.tsx'
 import SectionHeading from '../components/ui/SectionHeading.tsx'
 
 export default function Home() {
@@ -348,20 +349,33 @@ export default function Home() {
               }
             />
           </motion.div>
-          <motion.div
-            {...staggerProps(0.07, 0)}
-            className="grid grid-cols-3 gap-[17px] max-[1000px]:grid-cols-2 max-md:gap-2.5"
-          >
-            {fresh.map((item) => (
-              <motion.div
-                key={item.id}
-                variants={revealVariants(0, 16)}
-                className="[&>article]:h-full"
-              >
-                <ListingCard listing={item} />
-              </motion.div>
-            ))}
-          </motion.div>
+          {fresh.length ? (
+            <motion.div
+              {...staggerProps(0.07, 0)}
+              className="grid grid-cols-3 gap-[17px] max-[1000px]:grid-cols-2 max-md:gap-2.5"
+            >
+              {fresh.map((item) => (
+                <motion.div
+                  key={item.id}
+                  variants={revealVariants(0, 16)}
+                  className="[&>article]:h-full"
+                >
+                  <ListingCard listing={item} />
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : (
+            <EmptyState
+              icon={<Boxes />}
+              title="No listings yet"
+              text="Material listings will appear here as producers publish them."
+              action={
+                <Link className={buttonClasses({ variant: 'outline-dark' })} to="/register">
+                  List a by-product <ArrowRight size={16} />
+                </Link>
+              }
+            />
+          )}
           <p className="mt-5 mb-0 flex items-start gap-[7px] text-[10px] leading-[1.7] text-subtle">
             <CircleHelp size={15} className="mt-px shrink-0" /> Listed prices and availability are
             updated directly by producers.
@@ -544,7 +558,7 @@ export default function Home() {
             className="mt-[35px] grid grid-cols-4 border-y border-line max-md:grid-cols-2"
           >
             {[
-              ['12', 'Active listings'],
+              [String(listings.filter((item) => !item.paused).length), 'Active listings'],
               ['5.2 MT', 'Materials exchanged'],
               ['18', 'Verified producers'],
               ['24', 'Registered buyers'],

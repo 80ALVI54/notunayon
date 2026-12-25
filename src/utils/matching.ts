@@ -1,4 +1,3 @@
-import { recommendationsSeed } from '../data/mockData.ts'
 import type { Listing, MatchResult } from '../types/index.ts'
 
 export const demoMatchWeights = {
@@ -28,14 +27,12 @@ const matchRequest = {
 }
 
 export function calculateDemoMatches(listings: Listing[]): MatchResult[] {
-  return recommendationsSeed
-    .map(({ listingId }) => listings.find((listing) => listing.id === listingId))
+  return listings
     .filter(
-      (listing): listing is Listing =>
-        Boolean(listing) &&
-        !listing!.paused &&
-        matchRequest.acceptableCategories.includes(listing!.category) &&
-        listing!.quantity >= matchRequest.minimumQuantity,
+      (listing) =>
+        !listing.paused &&
+        matchRequest.acceptableCategories.includes(listing.category) &&
+        listing.quantity >= matchRequest.minimumQuantity,
     )
     .map((listing) => {
       const exactMaterial = listing.name.toLowerCase().includes(matchRequest.material)

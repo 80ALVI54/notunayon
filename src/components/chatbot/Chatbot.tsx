@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageCircle, X } from 'lucide-react'
-import { listingsSeed } from '../../data/mockData.ts'
 import type { ChatMessageItem, ConversationContext, Listing } from '../../types/index.ts'
 import { getDemoResponse } from './chatbotResponses.ts'
 import ChatWindow from './ChatWindow.tsx'
@@ -31,7 +30,7 @@ function readConversation(welcomeText: string): ChatMessageItem[] {
   return [createWelcomeMessage(welcomeText)]
 }
 
-export default function Chatbot({ listings = listingsSeed }: { listings?: Listing[] }) {
+export default function Chatbot({ listings = [] }: { listings?: Listing[] }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessageItem[]>(() =>

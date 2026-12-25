@@ -1,8 +1,7 @@
 import type { TFunction } from 'i18next'
-import { listingsSeed, offersSeed, requestsSeed, transactionsSeed } from '../data/mockData.ts'
+import { offersSeed, requestsSeed, transactionsSeed } from '../data/mockData.ts'
 
 const demoProductNamesById: Record<string, string> = Object.fromEntries([
-  ...listingsSeed.map(({ id, name }) => [id, name]),
   ...requestsSeed.map(({ id, material }) => [id, material]),
   ...offersSeed.map(({ id, material }) => [id, material]),
   ...transactionsSeed.map(({ id, material }) => [id, material]),

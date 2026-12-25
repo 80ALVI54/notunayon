@@ -258,6 +258,16 @@ function AdminListings({
               </tr>
             </thead>
             <tbody>
+              {listings.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="border-t border-line-soft px-3 py-9 text-center text-[10px] text-muted"
+                  >
+                    No marketplace listings to review.
+                  </td>
+                </tr>
+              )}
               {listings.map((item) => (
                 <tr key={item.id}>
                   <td className="border-t border-line-soft px-3 py-[11px] align-middle text-[9px] text-muted">

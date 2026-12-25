@@ -91,9 +91,15 @@ function BuyerOverview() {
             </Link>
           </div>
           <div className="grid">
-            {recommendations.map((match) => (
-              <RecommendationRow key={match.listing.id} match={match} />
-            ))}
+            {recommendations.length ? (
+              recommendations.map((match) => (
+                <RecommendationRow key={match.listing.id} match={match} />
+              ))
+            ) : (
+              <p className="m-0 py-4 text-center text-[9px] leading-[1.7] text-muted">
+                No suggested materials yet. Matches appear when listings are available.
+              </p>
+            )}
           </div>
         </div>
         <div className="min-w-0 rounded-[3px] border border-line bg-surface p-[17px] max-md:p-[13px]">

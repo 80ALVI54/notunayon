@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { listingsSeed, offersSeed, requestsSeed } from '../data/mockData.ts'
+import { offersSeed, requestsSeed } from '../data/mockData.ts'
 import type { BuyerRequest, DemoUser, Listing, Offer } from '../types/index.ts'
 import { AppContext } from './appContext.ts'
 
@@ -13,10 +13,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [listings, setListings] = useState<Listing[]>(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem('notunayon-listings') || '[]') as Listing[]
-      return [...listingsSeed, ...stored]
+      const stored = JSON.parse(localStorage.getItem('notunayon-listings') || '[]') as unknown
+      return Array.isArray(stored) ? (stored as Listing[]) : []
     } catch {
-      return listingsSeed
+      return []
     }
   })
   const [offers, setOffers] = useState<Offer[]>(offersSeed)
@@ -31,10 +31,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   })
 
   useEffect(() => {
-    localStorage.setItem(
-      'notunayon-listings',
-      JSON.stringify(listings.filter((item) => !listingsSeed.some((seed) => seed.id === item.id))),
-    )
+    localStorage.setItem('notunayon-listings', JSON.stringify(listings))
   }, [listings])
 
   const store = useMemo(

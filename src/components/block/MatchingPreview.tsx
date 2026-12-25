@@ -33,6 +33,12 @@ export default function MatchingPreview() {
           </div>
         </div>
       </motion.div>
+      {rows.length === 0 && (
+        <p className="m-0 border-b border-line-soft py-3.5 text-[9px] leading-[1.7] text-muted">
+          No supplier matches yet. Matches appear when marketplace listings fit your sourcing
+          profile.
+        </p>
+      )}
       {rows.map(({ listing, score, distance, reasons }, index) => (
         <motion.div
           key={listing.id}
